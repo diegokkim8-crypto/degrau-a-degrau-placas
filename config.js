@@ -4,12 +4,12 @@
 // =====================================================================
 window.DDG = {
   firebase: {
-    apiKey: "COLE_AQUI",
-    authDomain: "SEU-PROJETO.firebaseapp.com",
-    projectId: "SEU-PROJETO",
-    storageBucket: "SEU-PROJETO.appspot.com",
-    messagingSenderId: "COLE_AQUI",
-    appId: "COLE_AQUI"
+    apiKey: "AIzaSyDQi8T1g-Qell183zOcTL6ZeNtughw1doc",
+    authDomain: "degrau-placas.firebaseapp.com",
+    projectId: "degrau-placas",
+    storageBucket: "degrau-placas.firebasestorage.app",
+    messagingSenderId: "69359379052",
+    appId: "1:69359379052:web:545823ae78da51e3b76e49"
   },
   // Degraus de cada andar (o 1º andar tem 12; do 2º ao 6º, 10)
   degraus: { 1: 12, 2: 10, 3: 10, 4: 10, 5: 10, 6: 10 },
