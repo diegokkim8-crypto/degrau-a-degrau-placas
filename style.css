@@ -1,0 +1,23 @@
+/* Desafio Degrau a Degrau · Sicoob Credicopa
+   Cores: verde-escuro #003641, turquesa #00A091, verde #7DB61C, lima #C9D200. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f7f6,#0b1f24);--card:light-dark(#fff,#12303a);--ink:light-dark(#0d2a31,#e8f3f1);--mute:light-dark(#5b7177,#9fb8bd);--line:light-dark(#dbe5e3,#24454f);--deep:#003641;--tq:#00A091;--gr:#7DB61C;--li:#C9D200;--err:light-dark(#b42318,#ff8a80);--okc:light-dark(#22693a,#9be0a8)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",Roboto,system-ui,-apple-system,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;font-size:16px}
+[hidden]{display:none!important}
+a{color:var(--tq)}
+.btn{min-height:48px;padding:0 22px;border:0;border-radius:12px;background:var(--tq);color:#fff;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.btn.alt{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn.red{background:var(--err);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.btn:focus-visible,input:focus-visible,a:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--li);outline-offset:2px}
+input,select,textarea{width:100%;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,3vw,26px)}
+.mute{color:var(--mute)}.small{font-size:14px}
+.msg{min-height:22px;font-weight:600;margin:0}.msg.err{color:var(--err)}.msg.ok{color:var(--okc)}
+.top{background:#fff;color:#003641;padding:calc(14px + env(safe-area-inset-top)) max(4vw,16px) 14px;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;border-bottom:5px solid transparent;border-image:linear-gradient(90deg,#00A091,#7DB61C 60%,#C9D200) 1;box-shadow:0 2px 12px rgba(0,54,65,.08)}
+.top img{height:30px;width:auto;max-width:60vw;display:block}
+.top .tt{font-weight:800;font-size:15px;color:#00A091;white-space:nowrap}
+.pill{background:var(--li);color:var(--deep);font-weight:700;border-radius:999px;padding:2px 12px;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

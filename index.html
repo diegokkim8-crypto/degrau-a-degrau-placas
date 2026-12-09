@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#003641">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Degrau a Degrau">
+<title>Degrau a Degrau</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+<style>
+.phone{max-width:460px;margin:0 auto;display:grid;gap:16px;padding:20px 16px 32px}
+.scan{display:flex;flex-direction:column;align-items:center;gap:10px;padding:34px 20px;border-radius:24px;background:var(--tq);color:#fff;cursor:pointer;text-align:center;font-weight:800;font-size:26px;border:0;width:100%;box-shadow:0 10px 0 #007a6f}
+.scan:active{transform:translateY(4px);box-shadow:0 6px 0 #007a6f}
+.hello{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.hello b{font-size:20px}
+.ticket{background:var(--card);border:2px solid var(--gr);border-radius:20px;padding:20px;text-align:center}
+.ticket.bad{border-color:var(--err)}
+.ticket h2{color:var(--gr);font-size:24px}
+.ticket.bad h2{color:var(--err)}
+.trow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.trow div{background:var(--bg);border-radius:12px;padding:10px 6px}
+.trow b{display:block;font-size:clamp(18px,5.5vw,24px);white-space:nowrap}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
+.tile b{display:block;font-size:clamp(20px,6vw,28px);color:var(--tq);white-space:nowrap}
+.hist{list-style:none;margin:0;padding:0}
+.hist li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+.hist li:first-child{border-top:0}
+.st{font-size:12px;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.st.confirmado{background:#e5f4e4;color:#22543d}.st.pendente{background:#f9eeda;color:#7a4b00}.st.recusado{background:#fbebeb;color:#9b1c1c}
+.cam{position:fixed;inset:0;background:#000;z-index:10;display:grid;grid-template-rows:1fr auto}
+.cam .view{position:relative;overflow:hidden}
+.cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cam .frame{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.cam .frame i{width:min(72vw,320px);aspect-ratio:1;border:4px solid #C9D200;border-radius:24px;box-shadow:0 0 0 100vmax rgba(0,0,0,.45)}
+.cam .bar{padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:grid;gap:10px;background:#000;color:#fff;text-align:center}
+.cam .bar button{min-height:48px;border-radius:12px;border:2px solid #555;background:transparent;color:#fff;font-weight:700}
+#foto{position:absolute;opacity:0;width:1px;height:1px}
+.mat{font-size:28px;letter-spacing:.06em;text-align:center;font-weight:700}
+</style>
+</head>
+<body>
+<header class="top"><img src="logo.png" alt="Sicoob Credicopa" width="228" height="30"><span class="tt">Degrau a Degrau</span></header>
+<main class="phone">
+  <p id="aviso" class="msg err" hidden></p>
+
+  <!-- cadastro (uma vez só) -->
+  <section class="card" id="cad" hidden>
+    <h1 style="font-size:24px">Bem-vindo ao Desafio!</h1>
+    <p class="mute" style="margin:6px 0 14px">Digite sua matrícula uma única vez. Depois disso, é só ler as placas da escada.</p>
+    <form id="cadForm" autocomplete="off" style="display:grid;gap:10px">
+      <input id="cadMat" class="mat" inputmode="numeric" maxlength="12" placeholder="Matrícula" required aria-label="Matrícula">
+      <button class="btn">Continuar</button>
+    </form>
+    <div id="cadOk" hidden style="margin-top:14px;display:grid;gap:10px">
+      <p style="margin:0">Você é <b id="cadNome"></b>?</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="cadSim">Sim, sou eu</button><button class="btn alt" id="cadNao">Não</button></div>
+    </div>
+    <p id="cadMsg" class="msg" role="status" style="margin-top:10px"></p>
+  </section>
+
+  <!-- uso diário -->
+  <section id="main" hidden style="display:grid;gap:16px">
+    <div class="hello"><span>Olá, <b id="hNome"></b></span><span class="mute small" id="hMat"></span></div>
+    <button class="scan" id="abrir">
+      <svg width="64" height="64" viewBox="0 0 56 56" aria-hidden="true" fill="none" stroke="#fff" stroke-width="4"><path d="M4 16V4h12M40 4h12v12M52 40v12H40M16 52H4V40"/><rect x="16" y="16" width="24" height="24" rx="3"/></svg>
+      Ler QR Code
+      <span style="font-weight:400;font-size:15px;opacity:.9">Aponte para a placa do andar</span>
+    </button>
+    <input type="file" id="foto" accept="image/*" capture="environment" aria-label="Fotografar a placa">
+    <p id="msg" class="msg" role="status" style="text-align:center"></p>
+    <div class="ticket" id="ticket" hidden aria-live="polite">
+      <svg id="tkIco" width="56" height="56" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="34" fill="#7DB61C"/><path d="M22 37l10 10 19-21" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <h2 id="tkT">Check-in registrado!</h2>
+      <div class="trow"><div><span class="small mute">Andar</span><b id="tkA"></b></div><div><span class="small mute">Data</span><b id="tkD"></b></div><div><span class="small mute">Hora</span><b id="tkH"></b></div></div>
+      <p style="font-weight:800;color:var(--tq);margin:12px 0 0" id="tkP"></p>
+      <p class="small mute" style="margin:6px 0 0" id="tkS"></p>
+    </div>
+    <div class="tiles">
+      <div class="tile"><b id="sDay">0</b><span class="small mute">degraus hoje</span></div>
+      <div class="tile"><b id="sMonth">0</b><span class="small mute">no mês</span></div>
+      <div class="tile"><b id="sYear">0</b><span class="small mute">no ano</span></div>
+    </div>
+    <section class="card"><h3>Meus check-ins</h3><ul class="hist" id="hist"><li class="mute">Nenhum check-in ainda.</li></ul></section>
+    <details class="small mute"><summary style="cursor:pointer;min-height:44px">Como instalar o app no celular</summary>
+      <p style="margin:4px 0">iPhone (Safari): Compartilhar → Adicionar à Tela de Início.</p>
+      <p style="margin:4px 0">Android (Chrome): menu ⋮ → Instalar app.</p>
+      <p style="margin:4px 0">Sua matrícula fica ligada a este celular. Para trocar de celular, procure a comissão do desafio.</p>
+    </details>
+  </section>
+</main>
+
+<div class="cam" id="cam" hidden>
+  <div class="view"><video id="video" playsinline muted autoplay></video><div class="frame"><i></i></div></div>
+  <div class="bar"><span>Enquadre o QR Code da placa</span><button id="fechar">Cancelar</button></div>
+</div>
+
+<script src="lib/firebase-app-compat.js"></script>
+<script src="lib/firebase-auth-compat.js"></script>
+<script src="lib/firebase-firestore-compat.js"></script>
+<script src="lib/jsQR.js"></script>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+{
+const C=window.DDG,{esc,dia,mes,ano,hora,br,fmt,clean,dg,ls,msg}=C;
+const $=id=>document.getElementById(id);
+const ST=()=>firebase.firestore.FieldValue.serverTimestamp();
+let uid=null,me={m:clean(ls.get('ddg2-mat')),nome:ls.get('ddg2-nome')||''},pendente=null;
+
+/* histórico guardado no celular */
+let hist=[];try{hist=JSON.parse(ls.get('ddg2-hist')||'[]');if(!Array.isArray(hist))hist=[]}catch(e){hist=[]}
+const save=()=>ls.set('ddg2-hist',JSON.stringify(hist.slice(0,500)));
+const rot={confirmado:'Confirmado',pendente:'Aguardando internet',recusado:'Recusado'};
+function render(){const ok=hist.filter(h=>h.st!=='recusado'&&h.m===me.m);const now=new Date(),d=dia(now),mo=mes(now),y=ano(now);
+  $('sDay').textContent=fmt(ok.filter(h=>dia(new Date(h.ms))===d).reduce((t,h)=>t+dg(h.a),0));
+  $('sMonth').textContent=fmt(ok.filter(h=>mes(new Date(h.ms))===mo).reduce((t,h)=>t+dg(h.a),0));
+  $('sYear').textContent=fmt(ok.filter(h=>ano(new Date(h.ms))===y).reduce((t,h)=>t+dg(h.a),0));
+  const l=hist.filter(h=>h.m===me.m).slice(0,30);
+  $('hist').innerHTML=l.length?l.map(h=>{const t=new Date(h.ms);return `<li><span>${esc(br(t).slice(0,5))} · ${esc(hora(t))} · <span class="pill">${esc(h.a)}º andar</span></span><span class="st ${esc(h.st)}">${esc(rot[h.st]||'')}</span></li>`}).join(''):'<li class="mute">Nenhum check-in ainda.</li>'}
+
+function telas(){const reg=!!(me.m&&me.nome);$('cad').hidden=reg;$('main').hidden=!reg;if(reg){$('hNome').textContent=me.nome.split(' ')[0];$('hMat').textContent='Matrícula '+me.m;render()}}
+
+/* conexão */
+if(!C.configurado){$('aviso').hidden=false;$('aviso').textContent='O app ainda não foi ligado ao banco de dados. Avise a comissão.';}
+else{
+  firebase.auth().onAuthStateChanged(async u=>{if(!u){try{await firebase.auth().signInAnonymously()}catch(e){$('aviso').hidden=false;$('aviso').textContent='Sem conexão. Abra o app com internet na primeira vez.'}return}
+    uid=u.uid;telas();
+    if(me.m){try{const v=await C.db.doc('vinculos/'+me.m).get();if(v.exists&&v.data().uid!==uid||(!v.exists&&!v.metadata.fromCache)){me={m:'',nome:''};ls.set('ddg2-mat','');ls.set('ddg2-nome','');telas();msg($('cadMsg'),'Seu cadastro foi liberado pela comissão. Faça o cadastro de novo.',true)}}catch(e){}}
+    if(pendente&&me.m){const p=pendente;pendente=null;processar(p)}
+  });
+}
+telas();
+
+/* cadastro */
+let achado=null;
+$('cadForm').addEventListener('submit',async e=>{e.preventDefault();const m=clean($('cadMat').value),out=$('cadMsg');$('cadOk').hidden=true;
+  if(!m)return msg(out,'Digite a matrícula.',true);if(!uid)return msg(out,'Conectando… tente de novo em instantes.',true);
+  msg(out,'Procurando…');
+  try{const s=await C.db.doc('colaboradores/'+m).get();if(!s.exists)return msg(out,'Matrícula não encontrada. Procure a comissão do desafio.',true);
+    achado={m,nome:s.data().nome||('Matrícula '+m)};$('cadNome').textContent=achado.nome;$('cadOk').hidden=false;msg(out,'')}
+  catch(err){msg(out,'Sem conexão. O cadastro precisa de internet.',true)}});
+$('cadNao').addEventListener('click',()=>{$('cadOk').hidden=true;achado=null;$('cadMat').value='';$('cadMat').focus()});
+$('cadSim').addEventListener('click',async()=>{const out=$('cadMsg');if(!achado)return;
+  try{const v=await C.db.doc('vinculos/'+achado.m).get();
+    if(v.exists&&v.data().uid!==uid)return msg(out,'Esta matrícula já está ligada a outro celular. Para trocar, procure a comissão.',true);
+    if(!v.exists){const dv=await C.db.doc('dispositivos/'+uid).get();
+      if(dv.exists&&dv.data().matricula!==achado.m)return msg(out,'Este celular já está ligado a outra matrícula. Procure a comissão.',true);
+      const b=C.db.batch();b.set(C.db.doc('vinculos/'+achado.m),{uid,criadoEm:ST()});b.set(C.db.doc('dispositivos/'+uid),{matricula:achado.m});await b.commit()}
+    me={m:achado.m,nome:achado.nome};ls.set('ddg2-mat',me.m);ls.set('ddg2-nome',me.nome);telas();
+    if(pendente){const p=pendente;pendente=null;processar(p)}}
+  catch(err){msg(out,'Não foi possível concluir o cadastro. Verifique a internet e tente de novo.',true)}});
+
+/* leitura: câmera ao vivo */
+let stream=null,det=null,busy=false;try{if('BarcodeDetector' in window)det=new BarcodeDetector({formats:['qr_code']})}catch(e){det=null}
+const video=$('video'),cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+async function abrir(){msg($('msg'),'');$('ticket').hidden=true;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('foto').click();return}
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false})}
+  catch(e){msg($('msg'),'Libere a câmera para o app. Enquanto isso, tire uma foto da placa.',true);$('foto').click();return}
+  video.srcObject=stream;$('cam').hidden=false;try{await video.play()}catch(e){}requestAnimationFrame(loop)}
+function fechar(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}video.srcObject=null;$('cam').hidden=true}
+async function loop(){if(!stream)return;
+  if(!busy&&video.readyState>=2&&video.videoWidth){busy=true;let txt=null;
+    try{if(det){const r=await det.detect(video);if(r&&r[0])txt=r[0].rawValue}}catch(e){det=null}
+    if(!txt){const k=Math.min(1,720/video.videoWidth);cv.width=Math.round(video.videoWidth*k);cv.height=Math.round(video.videoHeight*k);cx.drawImage(video,0,0,cv.width,cv.height);const r=jsQR(cx.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height,{inversionAttempts:'dontInvert'});if(r)txt=r.data}
+    busy=false;if(txt&&ler(txt)){fechar();if(navigator.vibrate)navigator.vibrate(80);processar(txt);return}}
+  requestAnimationFrame(loop)}
+$('abrir').addEventListener('click',abrir);$('fechar').addEventListener('click',fechar);
+$('foto').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;msg($('msg'),'Lendo o QR Code…');
+  const img=new Image(),url=URL.createObjectURL(f);
+  img.onload=async()=>{let txt=null;try{if(det){const r=await det.detect(img);if(r&&r[0])txt=r[0].rawValue}}catch(e){}
+    if(!txt){const W=img.naturalWidth,H=img.naturalHeight;for(const mx of [1000,700,1500]){const k=Math.min(1,mx/Math.max(W,H));cv.width=Math.round(W*k);cv.height=Math.round(H*k);cx.drawImage(img,0,0,cv.width,cv.height);const r=jsQR(cx.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height,{inversionAttempts:'attemptBoth'});if(r){txt=r.data;break}}}
+    URL.revokeObjectURL(url);txt?processar(txt):msg($('msg'),'Não encontrei um QR Code na foto. Tente de novo.',true)};img.src=url});
+
+/* QR da placa: …#p-ANDAR-CODIGO */
+function ler(txt){const m=String(txt||'').match(/p-([1-6])-([0-9a-z]{4,20})/i);return m?{a:+m[1],c:m[2].toLowerCase()}:null}
+function ticket(ok,a,t,tit,status){$('ticket').hidden=false;$('ticket').classList.toggle('bad',!ok);$('tkT').textContent=tit;
+  $('tkIco').querySelector('circle').setAttribute('fill',ok?'#7DB61C':'#b42318');
+  $('tkA').textContent=a+'º';$('tkD').textContent=br(t).slice(0,5);$('tkH').textContent=hora(t);$('tkP').textContent=ok?'+'+dg(a)+' degraus':'';$('tkS').textContent=status||'';
+  $('ticket').scrollIntoView({behavior:'smooth',block:'center'})}
+
+let ocupado=false;
+async function processar(txt){const q=ler(txt);const out=$('msg');
+  if(!q)return msg(out,'Este QR Code não é de uma placa do Desafio Degrau a Degrau.',true);
+  if(!C.configurado)return msg(out,'O app ainda não foi ligado ao banco de dados.',true);
+  if(!me.m||!uid){pendente=txt;msg($('cadMsg'),'Faça seu cadastro para registrar o check-in desta placa.');return}
+  if(ocupado)return;ocupado=true;msg(out,'Registrando…');
+  try{
+    const agora=new Date();
+    /* horário de expediente */
+    try{const g=await C.db.doc('config/geral').get();const h=g.exists?g.data().horario:null;
+      if(h&&h.ativo){const hr=C.horaNum(agora);if(hr<h.ini||hr>=h.fim){msg(out,'Check-in só vale das '+h.ini+'h às '+h.fim+'h.',true);return}}}catch(e){}
+    /* intervalos */
+    const eRef=C.db.doc('estado/'+me.m);let est=null;try{const s=await eRef.get();est=s.exists?s.data():null}catch(e){}
+    if(est&&est.ultimoTs){const k='a'+q.a,pa=est.por&&est.por[k];
+      if(pa){const p2=agora-pa.toDate(),lim=C.intervaloMesmoAndarMin*60000;if(p2<lim){msg(out,'Você já fez check-in no '+q.a+'º andar. Faltam '+Math.ceil((lim-p2)/60000)+' min para fazer de novo aqui.',true);return}}
+      if(agora-est.ultimoTs.toDate()<C.minEntreAndaresSeg*1000){msg(out,'Calma! Espere alguns segundos entre um andar e outro.',true);return}}
+    /* grava estado + check-in juntos */
+    const por=Object.assign({},est&&est.por||{});por['a'+q.a]=ST();
+    const b=C.db.batch();
+    b.set(eRef,{ultimoTs:ST(),ultimoAndar:q.a,por});
+    b.set(C.db.collection('checkins').doc(),{matricula:me.m,andar:q.a,degraus:dg(q.a),ts:ST(),codigo:q.c,origem:'placa',tsCel:Date.now()});
+    const item={m:me.m,a:q.a,ms:agora.getTime(),st:'pendente'};hist.unshift(item);save();render();
+    ticket(true,q.a,agora,'Check-in registrado!','Enviando…');msg(out,'');
+    let feito=false;const t=setTimeout(()=>{if(!feito)$('tkS').textContent='Sem internet agora. O check-in será enviado sozinho quando a conexão voltar.'},4000);
+    b.commit().then(()=>{feito=true;clearTimeout(t);item.st='confirmado';save();render();$('tkS').textContent='Confirmado no sistema.'})
+     .catch(err=>{feito=true;clearTimeout(t);item.st='recusado';save();render();
+       ticket(false,q.a,agora,'Check-in recusado',err&&err.code==='permission-denied'?'O QR Code desta placa não vale mais (placa de outro mês) ou o intervalo não foi respeitado.':'Não foi possível registrar. Tente de novo.')});
+  }finally{ocupado=false;if(location.hash)try{history.replaceState(null,'',location.pathname)}catch(e){}}
+}
+function fromHash(){if(/p-[1-6]-/i.test(location.hash))processar(location.hash)}
+fromHash();addEventListener('hashchange',fromHash);
+
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>

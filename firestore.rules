@@ -1,0 +1,108 @@
+rules_version = '2';
+
+// Regras de segurança do Desafio Degrau a Degrau · versão placas.
+// O app entra sem login visível (login anônimo do Firebase): cada celular
+// recebe uma identidade própria, que fica ligada a uma única matrícula.
+// O servidor confere o código da placa do mês, o intervalo de 5 segundos
+// entre andares diferentes, os 30 minutos no mesmo andar e o horário.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function logado() { return request.auth != null; }
+    function isAdmin() {
+      return request.auth != null && request.auth.token.email != null
+        && request.auth.token.email.lower() in get(/databases/$(database)/documents/config/acesso).data.admins;
+    }
+    function dono(m) {
+      return logado()
+        && exists(/databases/$(database)/documents/vinculos/$(m))
+        && get(/databases/$(database)/documents/vinculos/$(m)).data.uid == request.auth.uid;
+    }
+    function degrausDo(a) { return a == 1 ? 12 : 10; }
+    function horaLocal() { return (request.time.hours() + 21) % 24; }   // São Paulo = UTC-3
+    function dentroDoHorario() {
+      let h = get(/databases/$(database)/documents/config/geral).data.horario;
+      return h.ativo == false || (horaLocal() >= h.ini && horaLocal() < h.fim);
+    }
+
+    // ---------- configuração ----------
+    match /config/acesso  { allow read: if isAdmin(); allow write: if false; }   // lista de e-mails dos administradores (editada no console)
+    match /config/codigos { allow read, write: if isAdmin(); }                    // códigos das placas do mês (só o painel vê)
+    match /config/geral   { allow read: if true; allow write: if isAdmin(); }     // horário de expediente
+
+    // ---------- cadastro de matrículas (lista do RH) ----------
+    match /colaboradores/{m} {
+      allow get: if logado();
+      allow list, write: if isAdmin();
+    }
+
+    // ---------- vínculo matrícula <-> celular ----------
+    match /vinculos/{m} {
+      allow get: if logado();
+      allow list, delete: if isAdmin();
+      allow create: if logado()
+        && request.resource.data.keys().hasOnly(['uid', 'criadoEm'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.criadoEm == request.time
+        && exists(/databases/$(database)/documents/colaboradores/$(m))
+        && !exists(/databases/$(database)/documents/dispositivos/$(request.auth.uid))
+        && getAfter(/databases/$(database)/documents/dispositivos/$(request.auth.uid)).data.matricula == m;
+      allow update: if false;
+    }
+    match /dispositivos/{uid} {
+      allow get: if logado() && request.auth.uid == uid;
+      allow list, delete: if isAdmin();
+      allow create: if logado() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['matricula'])
+        && getAfter(/databases/$(database)/documents/vinculos/$(request.resource.data.matricula)).data.uid == uid;
+      allow update: if false;
+    }
+
+    // ---------- estado de cada matrícula (último check-in e último de cada andar) ----------
+    function chave() { return 'a' + string(request.resource.data.ultimoAndar); }
+    function estadoNovoOk() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['ultimoTs', 'ultimoAndar', 'por'])
+        && d.ultimoTs == request.time
+        && d.ultimoAndar is int && d.ultimoAndar >= 1 && d.ultimoAndar <= 6
+        && d.por[chave()] == request.time;
+    }
+    match /estado/{m} {
+      allow get: if dono(m) || isAdmin();
+      allow list, delete: if isAdmin();
+      allow create: if dono(m) && estadoNovoOk()
+        && request.resource.data.por.keys().hasOnly([chave()]);
+      allow update: if dono(m) && estadoNovoOk()
+        && request.time > resource.data.ultimoTs + duration.value(5, 's')
+        && (!(chave() in resource.data.por) || request.time > resource.data.por[chave()] + duration.value(30, 'm'))
+        && request.resource.data.por.diff(resource.data.por).affectedKeys().hasOnly([chave()]);
+    }
+
+    // ---------- check-ins ----------
+    function checkinBase() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['matricula', 'andar', 'degraus', 'ts', 'codigo', 'origem', 'tsCel', 'lancadoPor'])
+        && d.matricula is string && d.matricula.size() > 0 && d.matricula.size() <= 12
+        && d.andar is int && d.andar >= 1 && d.andar <= 6
+        && d.degraus == degrausDo(d.andar)
+        && d.ts is timestamp;
+    }
+    match /checkins/{id} {
+      allow read, delete: if isAdmin();
+      allow update: if false;
+      allow create: if checkinBase() && (
+        // lançamento manual pela comissão (folha de presença)
+        (isAdmin() && request.resource.data.origem == 'manual')
+        ||
+        // check-in pelo app, lendo a placa do andar
+        (request.resource.data.origem == 'placa'
+          && dono(request.resource.data.matricula)
+          && request.resource.data.ts == request.time
+          && request.resource.data.codigo == get(/databases/$(database)/documents/config/codigos).data['a' + string(request.resource.data.andar)]
+          && getAfter(/databases/$(database)/documents/estado/$(request.resource.data.matricula)).data.ultimoTs == request.time
+          && getAfter(/databases/$(database)/documents/estado/$(request.resource.data.matricula)).data.ultimoAndar == request.resource.data.andar
+          && dentroDoHorario())
+      );
+    }
+  }
+}

@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Degrau a Degrau · Painel (placas)</title>
+<link rel="icon" href="../icon-192.png">
+<link rel="stylesheet" href="../style.css">
+<style>
+.wrap{padding:clamp(18px,3vw,36px) max(4vw,16px);max-width:1240px;margin:0 auto}
+.nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}
+.nav a{padding:10px 16px;border-radius:999px;text-decoration:none;color:var(--ink);font-weight:600;border:1px solid var(--line);background:var(--card);min-height:44px;display:inline-flex;align-items:center}
+.nav a.on{background:var(--deep);color:#fff;border-color:var(--deep)}
+.nav .sp{flex:1}
+.trash{display:inline-grid;place-items:center;width:44px;height:44px;color:var(--err);border-radius:12px}
+.ph{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-bottom:18px}
+@media(max-width:1000px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi b{display:block;font-size:clamp(24px,3.4vw,34px);color:var(--tq);line-height:1.1;white-space:nowrap}
+.kl{color:inherit;text-decoration:none}.kl:hover{border-color:var(--tq)}.kl span{text-decoration:underline;text-underline-offset:3px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:18px}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+.h3{font-size:20px;margin-bottom:12px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.n,th.n{text-align:right;white-space:nowrap}
+.scroll{overflow-x:auto}
+.medal{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;font-weight:800;font-size:14px;background:var(--line)}
+.m1{background:#E8C547;color:#3a2c00}.m2{background:#C9D1D3;color:#25343a}.m3{background:#D49A6A;color:#3a1d05}
+.days{display:flex;align-items:flex-end;gap:3px;height:170px;padding-top:18px;border-bottom:1px solid var(--line)}
+.days div{flex:1 1 0;background:var(--tq);border-radius:4px 4px 0 0;position:relative;min-height:2px}
+.days div.z{background:var(--line)}
+.days div span{position:absolute;top:-17px;left:50%;transform:translateX(-50%);font-size:11px;color:var(--mute)}
+.dlab{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:4px}
+.hb{display:grid;grid-template-columns:62px minmax(0,1fr) 44px;gap:8px;align-items:center;margin:6px 0;font-size:14px}
+.hb i{display:block;height:16px;border-radius:8px;background:var(--gr)}.hb .t{background:var(--line);border-radius:8px}.hb b{text-align:right}
+.tag{font-size:12px;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.tag.on{background:#e5f4e4;color:#22543d}.tag.off{background:var(--line);color:var(--mute)}.tag.warn{background:#fbebeb;color:#9b1c1c}
+.zbox{border:2px solid var(--err);display:grid;gap:6px;max-width:640px}
+.zbox label{display:flex;gap:10px;align-items:center;min-height:44px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+.view{display:none}.view.on{display:block}
+/* placas */
+.placas{display:flex;flex-wrap:wrap;gap:18px}
+.placa{width:148mm;height:210mm;background:#fff;color:#003641;border-radius:6mm;overflow:hidden;display:flex;flex-direction:column;align-items:center;text-align:center;box-shadow:0 4px 18px rgba(0,0,0,.12);position:relative;font-family:"Segoe UI",Roboto,Arial,sans-serif;transform-origin:top left}
+.placa .lg{margin-top:11mm;height:12mm}
+.placa .ds{margin-top:4mm;font-size:5mm;font-weight:700;color:#00A091;letter-spacing:.02em}
+.placa .an{margin-top:5mm;font-size:22mm;font-weight:900;line-height:1}
+.placa .an small{font-size:9mm;font-weight:800;display:block;margin-top:1mm}
+.placa .qr{margin-top:6mm;padding:3mm;border:1.2mm solid #003641;border-radius:4mm;line-height:0}
+.placa .qr img,.placa .qr canvas{width:72mm!important;height:72mm!important}
+.placa .dg{margin-top:5mm;font-size:6mm;font-weight:800}
+.placa .ac{margin-top:1.5mm;font-size:4.6mm;color:#00A091;font-weight:700}
+.placa .ins{margin-top:3mm;font-size:3.6mm;color:#405a60;padding:0 14mm}
+.placa .ft{position:absolute;bottom:0;left:0;right:0;height:13mm;background:linear-gradient(90deg,#00A091,#7DB61C 60%,#C9D200);color:#fff;display:flex;align-items:center;justify-content:center;font-size:3.6mm;font-weight:700}
+@media(max-width:700px){.placa{zoom:.55}}
+@media print{
+  @page{size:A5 portrait;margin:0}
+  body{background:#fff}
+  body *{visibility:hidden}
+  #placas,#placas *{visibility:visible}
+  #placas{position:absolute;left:0;top:0;display:block}
+  .placa{box-shadow:none;border-radius:0;page-break-after:always;break-after:page;zoom:1}
+}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;color:var(--mute)}}
+</style>
+</head>
+<body>
+<header class="top"><img src="../logo.png" alt="Sicoob Credicopa" width="228" height="30"><span class="tt">Painel · Degrau a Degrau (placas)</span></header>
+
+<section class="wrap" id="login" hidden>
+  <div class="card" style="max-width:420px;margin:6vh auto;display:grid;gap:12px">
+    <h1 style="font-size:26px">Entrar no painel</h1>
+    <p class="mute small" style="margin:0">Acesso da comissão (Marketing e Governança).</p>
+    <form id="lForm" style="display:grid;gap:10px">
+      <input id="lEmail" type="email" placeholder="E-mail" autocomplete="username" required>
+      <input id="lSenha" type="password" placeholder="Senha" autocomplete="current-password" required>
+      <button class="btn">Entrar</button>
+    </form>
+    <a href="#" id="lEsq" class="small">Esqueci a senha</a>
+    <p id="lMsg" class="msg small" role="status"></p>
+  </div>
+</section>
+
+<div class="wrap" id="app" hidden>
+  <nav class="nav" aria-label="Seções">
+    <a href="#painel" data-v="painel">Painel</a><a href="#checkins" data-v="checkins">Check-ins do mês</a><a href="#placas" data-v="placas">Placas</a><a href="#colaboradores" data-v="colaboradores">Colaboradores</a><a href="#ajustes" data-v="ajustes">Ajustes</a>
+    <span class="sp"></span>
+    <a href="#zerar" class="trash" aria-label="Zerar check-ins" title="Zerar check-ins" style="border:0;background:transparent;padding:0"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></a>
+  </nav>
+  <p id="note" class="msg small" role="status"></p>
+
+  <!-- PAINEL -->
+  <section class="view" id="v-painel">
+    <div class="ph"><div><h1 style="font-size:clamp(28px,4vw,40px)">Acompanhamento do desafio</h1><p class="mute" style="margin:6px 0 0">Degraus por andar: 1º = 12; do 2º ao 6º = 10. Atualiza sozinho.</p></div>
+      <div class="acts"><select id="pMonth" aria-label="Mês" style="width:auto"></select><button class="btn" id="pXlsx">Baixar Excel</button></div></div>
+    <div class="kpis">
+      <div class="card kpi"><b id="kDeg">0</b><span class="mute small">degraus no mês</span></div>
+      <a class="card kpi kl" href="#checkins"><b id="kChk">0</b><span class="mute small">check-ins no mês ›</span></a>
+      <div class="card kpi"><b id="kPeople">0</b><span class="mute small">participantes no mês</span></div>
+      <div class="card kpi"><b id="kAvg">0</b><span class="mute small">degraus por participante</span></div>
+      <div class="card kpi"><b id="kToday">0</b><span class="mute small">check-ins hoje</span></div>
+      <div class="card kpi"><b id="kYear">0</b><span class="mute small">degraus no ano</span></div>
+    </div>
+    <section class="card"><h2 class="h3">Check-ins por dia do mês</h2><div class="days" id="gDays"></div><div class="dlab" id="gDaysLab"></div></section>
+    <div class="cols">
+      <section class="card"><h2 class="h3">Check-ins por andar no mês</h2><div id="gFloors"></div></section>
+      <section class="card"><h2 class="h3">Horários de mais movimento</h2><div id="gHours"></div></section>
+    </div>
+    <div class="cols">
+      <section class="card"><h2 class="h3">Ranking do mês</h2><div class="scroll"><table><thead><tr><th>#</th><th>Colaborador</th><th class="n">Andares</th><th class="n">Degraus</th></tr></thead><tbody id="rMonth"></tbody></table></div></section>
+      <section class="card"><h2 class="h3">Ranking do ano</h2><div class="scroll"><table><thead><tr><th>#</th><th>Colaborador</th><th class="n">Andares</th><th class="n">Degraus</th></tr></thead><tbody id="rYear"></tbody></table></div></section>
+    </div>
+    <section class="card" style="margin-top:18px"><h2 class="h3">Alertas para conferir</h2><p class="mute small" style="margin:-6px 0 8px">Padrões que podem indicar check-in sem subir a escada. Confira antes de tomar qualquer medida.</p><div class="scroll"><table class="stack"><thead><tr><th>Data</th><th>Colaborador</th><th>Motivo</th></tr></thead><tbody id="rAlert"></tbody></table></div></section>
+    <section class="card" style="margin-top:18px">
+      <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:8px"><h2 class="h3" style="margin:0">Acompanhamento por colaborador</h2><input id="pSearch" type="search" placeholder="Buscar nome ou matrícula" style="max-width:280px"></div>
+      <div class="scroll"><table class="stack"><thead><tr><th>Colaborador</th><th>Matrícula</th><th class="n">Hoje</th><th class="n">Mês</th><th class="n">Ano</th><th class="n">Degraus no ano</th><th>Último check-in</th><th>App</th></tr></thead><tbody id="rPeople"></tbody></table></div>
+    </section>
+  </section>
+
+  <!-- CHECK-INS DO MÊS -->
+  <section class="view" id="v-checkins">
+    <div class="ph"><div><h1 style="font-size:clamp(26px,4vw,36px)" id="lTitle">Check-ins do mês</h1><p class="mute" style="margin:6px 0 0" id="lSum"></p></div>
+      <div class="acts"><select id="lMonth" aria-label="Mês" style="width:auto"></select><input id="lSearch" type="search" placeholder="Buscar nome ou matrícula" style="max-width:220px"><select id="lFloor" aria-label="Andar" style="width:auto"><option value="">Todos os andares</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div></div>
+    <section class="card"><div class="scroll"><table class="stack"><thead><tr><th>Data</th><th>Hora</th><th>Nome</th><th>Matrícula</th><th class="n">Andar</th><th class="n">Degraus</th><th>Origem</th></tr></thead><tbody id="lRows"></tbody></table></div></section>
+  </section>
+
+  <!-- PLACAS -->
+  <section class="view" id="v-placas">
+    <div class="ph"><div><h1 style="font-size:clamp(26px,4vw,36px)">Placas dos andares</h1><p class="mute" style="margin:6px 0 0" id="qInfo"></p></div>
+      <div class="acts"><button class="btn" id="qPrint">Imprimir placas (A5)</button><button class="btn alt" id="qNovo">Gerar códigos novos</button></div></div>
+    <section class="card zbox" id="qConf" hidden style="margin-bottom:18px">
+      <b>Gerar códigos novos?</b>
+      <p class="mute small" style="margin:0">As placas atuais param de valer na hora. Use no início do mês e cole as placas novas logo em seguida.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn red" id="qSim">Gerar agora</button><button class="btn alt" id="qNao">Cancelar</button></div>
+    </section>
+    <div class="placas" id="placas"></div>
+  </section>
+
+  <!-- COLABORADORES -->
+  <section class="view" id="v-colaboradores">
+    <div class="grid2">
+      <section class="card">
+        <h2 class="h3">Cadastro de matrículas</h2>
+        <p class="mute small">Lista enviada pelo RH. Uma pessoa por linha: <code>matrícula;nome</code> (pode colar do Excel).</p>
+        <textarea id="cList" rows="7" placeholder="123456;Maisa&#10;123457;Carlos"></textarea>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px"><button class="btn" id="cSave">Salvar cadastro</button><span id="cMsg" class="msg small" role="status"></span></div>
+      </section>
+      <section class="card">
+        <h2 class="h3">Lançamento manual</h2>
+        <p class="mute small">Para quem não tem celular e registrou na folha de presença.</p>
+        <div style="display:grid;gap:8px">
+          <input id="mMat" inputmode="numeric" placeholder="Matrícula">
+          <select id="mAndar"><option value="1">1º andar (12 degraus)</option><option value="2">2º andar (10)</option><option value="3">3º andar (10)</option><option value="4">4º andar (10)</option><option value="5">5º andar (10)</option><option value="6">6º andar (10)</option></select>
+          <div style="display:flex;gap:8px"><input id="mDia" type="date"><input id="mHora" type="time"></div>
+          <button class="btn" id="mSave">Lançar check-in</button><p id="mMsg" class="msg small" role="status"></p>
+        </div>
+      </section>
+    </div>
+    <section class="card" style="margin-top:18px"><h2 class="h3">Colaboradores e celulares</h2><p class="mute small" style="margin:-6px 0 8px">Cada matrícula fica ligada a um celular. Para quem trocou de celular, toque em Liberar troca.</p>
+      <div class="scroll"><table class="stack"><thead><tr><th>Nome</th><th>Matrícula</th><th>App</th><th></th></tr></thead><tbody id="cRows"></tbody></table></div></section>
+  </section>
+
+  <!-- AJUSTES -->
+  <section class="view" id="v-ajustes">
+    <section class="card" style="max-width:640px">
+      <h2 class="h3">Horário de expediente</h2>
+      <label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="hAtivo" style="width:22px;height:22px"> Só aceitar check-ins dentro do horário</label>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">das <input id="hIni" type="number" min="0" max="23" style="width:90px"> h às <input id="hFim" type="number" min="1" max="24" style="width:90px"> h</div>
+      <button class="btn" id="hSave" style="margin-top:12px">Salvar horário</button><p id="hMsg" class="msg small" role="status"></p>
+      <p class="mute small">Regras fixas do sistema: 5 segundos no mínimo entre andares diferentes e 30 minutos no mesmo andar.</p>
+    </section>
+    <p class="small" style="margin-top:18px">Conectado como <span id="who"></span> · <a href="#" id="out">Sair</a></p>
+  </section>
+
+  <!-- ZERAR -->
+  <section class="view" id="v-zerar">
+    <p style="margin:0 0 14px"><a href="#painel">← Voltar ao painel</a></p>
+    <section class="card zbox">
+      <h1 style="font-size:26px;color:var(--err)">Zerar check-ins</h1>
+      <p class="mute" style="margin:0 0 6px">Os check-ins apagados não voltam. Baixe o Excel no painel antes.</p>
+      <label><input type="radio" name="zOpt" value="mes" checked> Só os check-ins do mês de</label>
+      <select id="zMonth" aria-label="Mês a zerar" style="max-width:320px;margin-left:30px"></select>
+      <label><input type="radio" name="zOpt" value="tudo"> Todos os check-ins do desafio</label>
+      <label for="zTxt" class="small" style="min-height:0;margin-top:8px">Para confirmar, digite ZERAR</label>
+      <input id="zTxt" autocomplete="off" style="max-width:320px">
+      <p id="zMsg" class="msg small" role="status"></p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn red" id="zGo">Zerar agora</button><a class="btn alt" href="#painel">Cancelar</a></div>
+    </section>
+  </section>
+</div>
+
+<script src="../lib/firebase-app-compat.js"></script>
+<script src="../lib/firebase-auth-compat.js"></script>
+<script src="../lib/firebase-firestore-compat.js"></script>
+<script src="../lib/qrcode.min.js"></script>
+<script src="../lib/xlsx.full.min.js"></script>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+{
+const C=window.DDG,{db,esc,dia,mes,ano,hora,br,fmt,clean,dg,acumulado,msg}=C;
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const brDia=s=>s.split('-').reverse().join('/');
+let all=[],colab={},vinc={},codigos=null,unsubs=[];
+const APP=new URL('../',location.href).href;
+
+/* rotas */
+const VIEWS=['painel','checkins','placas','colaboradores','ajustes','zerar'];
+function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'painel';
+  document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));
+  document.querySelectorAll('.nav a[data-v]').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
+  if(v==='checkins'){$('lMonth').value=$('pMonth').value;lRender()}
+  if(v==='zerar'){$('zMonth').value=$('pMonth').value;$('zTxt').value='';msg($('zMsg'),'')}
+  if(v==='placas')qRender()}
+addEventListener('hashchange',route);
+
+/* meses */
+(function(){const now=new Date(),o=[];for(let i=0;i<24;i++){const d=new Date(now.getFullYear(),now.getMonth()-i,15);o.push(`<option value="${mes(d)}">${d.toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}</option>`)}
+  ['pMonth','lMonth','zMonth'].forEach(i=>$(i).innerHTML=o.join(''))})();
+
+/* login */
+if(!C.configurado){$('login').hidden=false;msg($('lMsg'),'O painel ainda não foi ligado ao banco de dados (config.js).',true)}
+else firebase.auth().onAuthStateChanged(async u=>{unsubs.forEach(f=>f());unsubs=[];
+  if(!u||u.isAnonymous){$('login').hidden=false;$('app').hidden=true;return}
+  try{await db.doc('config/acesso').get({source:'server'})}catch(e){msg($('lMsg'),'Esta conta não é administradora do desafio.',true);await firebase.auth().signOut();return}
+  $('login').hidden=true;$('app').hidden=false;$('who').textContent=u.email;route();
+  const g=await db.doc('config/geral').get().catch(()=>null);
+  if(g&&!g.exists)await db.doc('config/geral').set({horario:{ativo:false,ini:6,fim:20}}).catch(()=>{});
+  unsubs.push(db.doc('config/geral').onSnapshot(s=>{const h=s.exists?s.data().horario:null;if(h){$('hAtivo').checked=!!h.ativo;$('hIni').value=h.ini;$('hFim').value=h.fim}},()=>{}));
+  unsubs.push(db.doc('config/codigos').onSnapshot(s=>{codigos=s.exists?s.data():null;qRender()},()=>{}));
+  unsubs.push(db.collection('colaboradores').onSnapshot(s=>{colab={};s.docs.forEach(x=>{colab[x.id]=x.data().nome||''});render()},()=>{}));
+  unsubs.push(db.collection('vinculos').onSnapshot(s=>{vinc={};s.docs.forEach(x=>{vinc[x.id]=x.data()});render()},()=>{}));
+  unsubs.push(db.collection('checkins').onSnapshot(s=>{all=s.docs.map(x=>{const d=x.data();if(!d.ts)return null;const t=d.ts.toDate();return {id:x.id,matricula:d.matricula,andar:d.andar,deg:d.degraus||dg(d.andar),ms:t.getTime(),dia:dia(t),mes:mes(t),ano:ano(t),hora:hora(t),br:br(t),origem:d.origem||''}}).filter(Boolean);render()},e=>msg($('note'),'Não foi possível ler os check-ins.',true)));
+});
+$('lForm').addEventListener('submit',async e=>{e.preventDefault();msg($('lMsg'),'Entrando…');
+  try{await firebase.auth().signInWithEmailAndPassword($('lEmail').value.trim(),$('lSenha').value);msg($('lMsg'),'')}catch(err){msg($('lMsg'),'E-mail ou senha incorretos.',true)}});
+$('lEsq').addEventListener('click',async e=>{e.preventDefault();const em=$('lEmail').value.trim();if(!em)return msg($('lMsg'),'Digite seu e-mail acima e toque de novo em Esqueci a senha.',true);
+  try{await firebase.auth().sendPasswordResetEmail(em);msg($('lMsg'),'Enviamos um link para redefinir a senha no seu e-mail.')}catch(err){msg($('lMsg'),'Não foi possível enviar. Confira o e-mail.',true)}});
+$('out').addEventListener('click',e=>{e.preventDefault();firebase.auth().signOut()});
+
+/* painel */
+const nome=m=>colab[m]||'';
+const soma=l=>l.reduce((t,c)=>t+c.deg,0);
+function rank(l){const g={};l.forEach(c=>{const r=g[c.matricula]||(g[c.matricula]=[c.matricula,0,0]);r[1]++;r[2]+=c.deg});return Object.values(g).sort((a,b)=>b[2]-a[2]||b[1]-a[1])}
+function rows(r){return r.length?r.slice(0,20).map(([m,n,d],i)=>`<tr><td><span class="medal ${i<3?'m'+(i+1):''}">${i+1}</span></td><td><strong>${esc(nome(m)||m)}</strong>${nome(m)?`<br><span class="mute small">${esc(m)}</span>`:''}</td><td class="n">${fmt(n)}</td><td class="n"><strong>${fmt(d)}</strong></td></tr>`).join(''):'<tr><td colspan="4" class="mute">Sem check-ins no período.</td></tr>'}
+function bars(el,items){const mx=Math.max(1,...items.map(x=>x[1]));el.innerHTML=items.map(([l,v])=>`<div class="hb"><span>${esc(l)}</span><span class="t"><i style="width:${v/mx*100}%"></i></span><b>${fmt(v)}</b></div>`).join('')}
+function alertas(){const out=[],por={};all.forEach(c=>(por[c.matricula]=por[c.matricula]||[]).push(c));
+  Object.entries(por).forEach(([m,l])=>{l.sort((a,b)=>a.ms-b.ms);
+    for(let i=1;i<l.length;i++){const a=l[i-1],b=l[i];if(a.andar!==b.andar&&b.ms-a.ms<10000&&a.origem==='placa'&&b.origem==='placa')out.push({ms:b.ms,m,mot:'Do '+a.andar+'º ao '+b.andar+'º andar em '+Math.round((b.ms-a.ms)/1000)+' s'})}
+    const dd={};l.forEach(c=>{dd[c.dia]=(dd[c.dia]||0)+1});Object.entries(dd).forEach(([d,n])=>{if(n>30)out.push({ms:new Date(d+'T12:00:00').getTime(),m,mot:n+' check-ins no mesmo dia'})})});
+  return out.sort((a,b)=>b.ms-a.ms).slice(0,40)}
+function render(){const mo=$('pMonth').value,y=+mo.slice(0,4),hoje=dia(new Date());
+  const m=all.filter(c=>c.mes===mo),yr=all.filter(c=>c.ano===y),ppl=new Set(m.map(c=>c.matricula)).size;
+  $('kDeg').textContent=fmt(soma(m));$('kChk').textContent=fmt(m.length);$('kPeople').textContent=fmt(ppl);$('kAvg').textContent=fmt(ppl?Math.round(soma(m)/ppl):0);$('kToday').textContent=fmt(all.filter(c=>c.dia===hoje).length);$('kYear').textContent=fmt(soma(yr));
+  const nd=new Date(y,+mo.slice(5,7),0).getDate(),per=Array(nd).fill(0);m.forEach(c=>{const d=+c.dia.slice(8,10);if(d>=1&&d<=nd)per[d-1]++});const mx=Math.max(1,...per);
+  $('gDays').innerHTML=per.map((v,i)=>`<div class="${v?'':'z'}" style="height:${v?Math.max(4,v/mx*100):1}%" title="Dia ${i+1}: ${v}">${v?`<span>${v}</span>`:''}</div>`).join('');$('gDaysLab').innerHTML=`<span>1</span><span>${Math.ceil(nd/2)}</span><span>${nd}</span>`;
+  bars($('gFloors'),[6,5,4,3,2,1].map(a=>[a+'º andar',m.filter(c=>c.andar===a).length]));
+  const hs={};m.forEach(c=>{const h=c.hora.slice(0,2);hs[h]=(hs[h]||0)+1});const hk=Object.keys(hs).sort();bars($('gHours'),hk.length?hk.map(h=>[h+'h',hs[h]]):[['—',0]]);
+  $('rMonth').innerHTML=rows(rank(m));$('rYear').innerHTML=rows(rank(yr));
+  const al=alertas();$('rAlert').innerHTML=al.length?al.map(a=>`<tr><td>${esc(br(new Date(a.ms)))}</td><td><strong>${esc(nome(a.m)||a.m)}</strong> <span class="mute small">${esc(a.m)}</span></td><td><span class="tag warn">${esc(a.mot)}</span></td></tr>`).join(''):'<tr><td colspan="3" class="mute">Nenhum alerta.</td></tr>';
+  const q=$('pSearch').value.trim().toLowerCase();
+  const mats=[...new Set([...Object.keys(colab),...yr.map(c=>c.matricula)])];
+  const lin=mats.map(k=>{const cy=yr.filter(c=>c.matricula===k),last=all.filter(c=>c.matricula===k).sort((a,b)=>b.ms-a.ms)[0];
+    return {k,n:nome(k),h:all.filter(c=>c.matricula===k&&c.dia===hoje).length,m:m.filter(c=>c.matricula===k).length,y:cy.length,yd:soma(cy),last:last?last.br+' '+last.hora:'—',app:!!vinc[k]}})
+    .filter(r=>!q||r.k.toLowerCase().includes(q)||r.n.toLowerCase().includes(q)).sort((a,b)=>b.m-a.m||b.yd-a.yd||a.n.localeCompare(b.n));
+  $('rPeople').innerHTML=lin.length?lin.map(r=>`<tr><td><strong>${esc(r.n||'—')}</strong></td><td>${esc(r.k)}</td><td class="n">${fmt(r.h)}</td><td class="n">${fmt(r.m)}</td><td class="n">${fmt(r.y)}</td><td class="n"><strong>${fmt(r.yd)}</strong></td><td>${esc(r.last)}</td><td><span class="tag ${r.app?'on':'off'}">${r.app?'Cadastrado':'Sem cadastro'}</span></td></tr>`).join(''):'<tr><td colspan="8" class="mute">Nenhum colaborador.</td></tr>';
+  const cm=[...new Set([...Object.keys(colab),...Object.keys(vinc)])].sort((a,b)=>(nome(a)||a).localeCompare(nome(b)||b));
+  $('cRows').innerHTML=cm.length?cm.map(k=>`<tr><td><strong>${esc(nome(k)||'—')}</strong></td><td>${esc(k)}</td><td><span class="tag ${vinc[k]?'on':'off'}">${vinc[k]?'Celular ligado':'Sem cadastro no app'}</span></td><td>${vinc[k]?`<button class="btn alt" data-lib="${esc(k)}" style="min-height:40px;padding:0 12px">Liberar troca</button>`:''}</td></tr>`).join(''):'<tr><td colspan="4" class="mute">Nenhum colaborador cadastrado.</td></tr>';
+  if($('v-checkins').classList.contains('on'))lRender()}
+$('pMonth').addEventListener('change',render);$('pSearch').addEventListener('input',render);
+
+/* check-ins do mês */
+function lRender(){const mo=$('lMonth').value,q=$('lSearch').value.trim().toLowerCase(),fl=$('lFloor').value;
+  const l=all.filter(c=>c.mes===mo&&(!fl||String(c.andar)===fl)&&(!q||c.matricula.toLowerCase().includes(q)||nome(c.matricula).toLowerCase().includes(q))).sort((a,b)=>b.ms-a.ms);
+  $('lTitle').textContent='Check-ins de '+$('lMonth').selectedOptions[0].textContent;
+  $('lSum').textContent=fmt(l.length)+' check-ins · '+fmt(new Set(l.map(c=>c.matricula)).size)+' pessoas · '+fmt(soma(l))+' degraus';
+  $('lRows').innerHTML=l.length?l.map(c=>`<tr><td>${esc(c.br)}</td><td>${esc(c.hora)}</td><td><strong>${esc(nome(c.matricula)||'—')}</strong></td><td>${esc(c.matricula)}</td><td class="n">${esc(c.andar)}º</td><td class="n">${c.deg}</td><td>${c.origem==='manual'?'Manual':'Placa'}</td></tr>`).join(''):'<tr><td colspan="7" class="mute">Nenhum check-in encontrado.</td></tr>'}
+['lMonth','lFloor'].forEach(i=>$(i).addEventListener('change',lRender));$('lSearch').addEventListener('input',lRender);
+
+/* Excel */
+$('pXlsx').addEventListener('click',()=>{if(typeof XLSX==='undefined')return msg($('note'),'O gerador de Excel não carregou. Recarregue a página.',true);
+  const mo=$('pMonth').value,y=+mo.slice(0,4),wb=XLSX.utils.book_new(),ord=[...all].sort((a,b)=>a.ms-b.ms);
+  const s1=XLSX.utils.aoa_to_sheet([['Data','Hora','Matrícula','Nome','Andar','Degraus','Origem'],...ord.map(c=>[c.br,c.hora,c.matricula,nome(c.matricula),c.andar,c.deg,c.origem==='manual'?'Manual':'Placa'])]);s1['!cols']=[{wch:12},{wch:8},{wch:12},{wch:28},{wch:8},{wch:9},{wch:9}];XLSX.utils.book_append_sheet(wb,s1,'Todos os check-ins');
+  const tab=l=>[['Posição','Matrícula','Nome','Check-ins','Degraus'],...rank(l).map(([k,n,d],i)=>[i+1,k,nome(k),n,d])];
+  const s2=XLSX.utils.aoa_to_sheet(tab(all.filter(c=>c.mes===mo)));s2['!cols']=[{wch:9},{wch:12},{wch:28},{wch:10},{wch:10}];XLSX.utils.book_append_sheet(wb,s2,'Ranking '+mo);
+  const s3=XLSX.utils.aoa_to_sheet(tab(all.filter(c=>c.ano===y)));s3['!cols']=s2['!cols'];XLSX.utils.book_append_sheet(wb,s3,'Ranking '+y);
+  const mats=[...new Set([...Object.keys(colab),...all.map(c=>c.matricula)])];
+  const s4=XLSX.utils.aoa_to_sheet([['Matrícula','Nome','Check-ins no mês','Check-ins no ano','Degraus no ano','App cadastrado'],...mats.map(k=>{const cy=all.filter(c=>c.matricula===k&&c.ano===y);return [k,nome(k),all.filter(c=>c.matricula===k&&c.mes===mo).length,cy.length,soma(cy),vinc[k]?'Sim':'Não']})]);s4['!cols']=[{wch:12},{wch:28},{wch:16},{wch:16},{wch:15},{wch:14}];XLSX.utils.book_append_sheet(wb,s4,'Por colaborador');
+  XLSX.writeFile(wb,'Desafio Degrau a Degrau - placas - checkins.xlsx')});
+
+/* placas */
+const mesNome=k=>{const [y,m]=k.split('-');return new Date(+y,+m-1,15).toLocaleDateString('pt-BR',{month:'long',year:'numeric'})};
+function qRender(){if(!$('v-placas').classList.contains('on'))return;
+  if(!codigos){$('qInfo').textContent='Ainda não há códigos. Toque em Gerar códigos novos.';$('placas').innerHTML='';$('qPrint').disabled=true;return}
+  $('qPrint').disabled=false;$('qInfo').textContent='Códigos válidos desde '+mesNome(codigos.mes)+'. Troque no início de cada mês.';
+  $('placas').innerHTML=[1,2,3,4,5,6].map(a=>`<article class="placa"><img class="lg" src="../logo.png" alt="Sicoob Credicopa"><div class="ds">DESAFIO DEGRAU A DEGRAU</div><div class="an">${a}º<small>ANDAR</small></div><div class="qr" id="qr${a}"></div><div class="dg">Este andar vale ${dg(a)} degraus</div><div class="ac">Do térreo até aqui: ${acumulado(a)} degraus</div><div class="ins">Aponte a câmera do celular para o QR Code ou abra o app Degrau a Degrau.</div><div class="ft">Placa de ${esc(mesNome(codigos.mes))} · Cada degrau conta!</div></article>`).join('');
+  if(typeof QRCode!=='undefined')[1,2,3,4,5,6].forEach(a=>new QRCode($('qr'+a),{text:APP+'#p-'+a+'-'+codigos['a'+a],width:512,height:512,correctLevel:QRCode.CorrectLevel.M}))}
+$('qPrint').addEventListener('click',()=>window.print());
+$('qNovo').addEventListener('click',()=>{$('qConf').hidden=!$('qConf').hidden});$('qNao').addEventListener('click',()=>{$('qConf').hidden=true});
+$('qSim').addEventListener('click',async()=>{const r=()=>{const a=new Uint8Array(6);crypto.getRandomValues(a);return Array.from(a,b=>(b%36).toString(36)).join('')};
+  const novo={mes:mes(new Date())};for(let a=1;a<=6;a++)novo['a'+a]=r();
+  $('qConf').hidden=true;try{await db.doc('config/codigos').set(novo);msg($('note'),'Códigos novos gerados. Imprima e cole as placas novas.')}catch(e){msg($('note'),'Não foi possível gerar os códigos.',true)}});
+
+/* colaboradores */
+$('cSave').addEventListener('click',async()=>{const out=$('cMsg');
+  const items=$('cList').value.split('\n').map(l=>l.split(/[;,\t]/)).map(([m,...n])=>[clean(m),n.join(' ').trim().slice(0,80)]).filter(([m])=>m);
+  if(!items.length)return msg(out,'Nenhuma linha válida.',true);msg(out,'Salvando…');
+  try{for(let i=0;i<items.length;i+=400){const b=db.batch();items.slice(i,i+400).forEach(([m,n])=>b.set(db.doc('colaboradores/'+m),{nome:n}));await b.commit()}msg(out,items.length+' matrículas salvas.');$('cList').value=''}catch(e){msg(out,'Não foi possível salvar.',true)}});
+$('cRows').addEventListener('click',async e=>{const b=e.target.closest('[data-lib]');if(!b)return;const m=b.dataset.lib,v=vinc[m];if(!v)return;
+  if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='Toque de novo para confirmar';return}
+  try{const bt=db.batch();bt.delete(db.doc('vinculos/'+m));if(v.uid)bt.delete(db.doc('dispositivos/'+v.uid));await bt.commit();msg($('note'),'Troca liberada para a matrícula '+m+'. A pessoa já pode se cadastrar no celular novo.')}catch(err){msg($('note'),'Não foi possível liberar.',true)}});
+$('mDia').value=dia(new Date());$('mHora').value=hora(new Date());
+$('mSave').addEventListener('click',async()=>{const out=$('mMsg'),m=clean($('mMat').value),a=+$('mAndar').value;
+  if(!m)return msg(out,'Digite a matrícula.',true);if(!colab[m])return msg(out,'Matrícula não cadastrada.',true);
+  const t=new Date($('mDia').value+'T'+($('mHora').value||'12:00')+':00-03:00');if(isNaN(t))return msg(out,'Data ou hora inválida.',true);
+  try{await db.collection('checkins').add({matricula:m,andar:a,degraus:dg(a),ts:firebase.firestore.Timestamp.fromDate(t),codigo:'manual',origem:'manual',lancadoPor:firebase.auth().currentUser.email});msg(out,'Check-in lançado para '+nome(m)+'.');$('mMat').value=''}catch(e){msg(out,'Não foi possível lançar.',true)}});
+
+/* ajustes */
+$('hSave').addEventListener('click',async()=>{const ini=+$('hIni').value,fim=+$('hFim').value;if(!(ini>=0&&fim<=24&&fim>ini))return msg($('hMsg'),'Confira os horários.',true);
+  try{await db.doc('config/geral').set({horario:{ativo:$('hAtivo').checked,ini,fim}});msg($('hMsg'),'Horário salvo.')}catch(e){msg($('hMsg'),'Não foi possível salvar.',true)}});
+
+/* zerar */
+$('zGo').addEventListener('click',async()=>{const out=$('zMsg');if($('zTxt').value.trim().toUpperCase()!=='ZERAR')return msg(out,'Digite ZERAR para confirmar.',true);
+  const opt=document.querySelector('input[name=zOpt]:checked').value,mo=$('zMonth').value;$('zGo').disabled=true;
+  try{const alvo=all.filter(c=>opt==='tudo'||c.mes===mo).map(c=>c.id);
+    for(let i=0;i<alvo.length;i+=400){const b=db.batch();alvo.slice(i,i+400).forEach(id=>b.delete(db.doc('checkins/'+id)));await b.commit();msg(out,'Apagando… '+Math.min(i+400,alvo.length)+' de '+alvo.length)}
+    if(opt==='tudo'){const es=await db.collection('estado').get();for(let i=0;i<es.docs.length;i+=400){const b=db.batch();es.docs.slice(i,i+400).forEach(d=>b.delete(d.ref));await b.commit()}}
+    msg($('note'),alvo.length+' check-ins apagados.');location.hash='#painel'}
+  catch(e){msg(out,'Não foi possível apagar tudo. Tente de novo.',true)}finally{$('zGo').disabled=false}});
+}
+</script>
+</body>
+</html>
