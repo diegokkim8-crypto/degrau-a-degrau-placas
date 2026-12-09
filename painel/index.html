@@ -227,7 +227,7 @@ addEventListener('hashchange',route);
 if(!C.configurado){$('login').hidden=false;msg($('lMsg'),'O painel ainda não foi ligado ao banco de dados (config.js).',true)}
 else firebase.auth().onAuthStateChanged(async u=>{unsubs.forEach(f=>f());unsubs=[];
   if(!u||u.isAnonymous){$('login').hidden=false;$('app').hidden=true;return}
-  try{await db.doc('config/acesso').get({source:'server'})}catch(e){msg($('lMsg'),'Esta conta não é administradora do desafio.',true);await firebase.auth().signOut();return}
+  try{await db.doc('config/acesso').get({source:'server'})}catch(e){const c=(e&&e.code)||'';msg($('lMsg'),c==='permission-denied'?'Esta conta ('+u.email+') não está na lista de administradores (config → acesso → admins).':'Não foi possível conferir o acesso ('+c+': '+((e&&e.message)||'')+'). Verifique a internet e tente de novo.',true);await firebase.auth().signOut();return}
   $('login').hidden=true;$('app').hidden=false;$('who').textContent=u.email;route();
   const g=await db.doc('config/geral').get().catch(()=>null);
   if(g&&!g.exists)await db.doc('config/geral').set({horario:{ativo:false,ini:6,fim:20}}).catch(()=>{});
