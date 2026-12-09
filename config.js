@@ -14,6 +14,6 @@ window.DDG = {
   // Degraus de cada andar (o 1º andar tem 12; do 2º ao 6º, 10)
   degraus: { 1: 12, 2: 10, 3: 10, 4: 10, 5: 10, 6: 10 },
   minEntreAndaresSeg: 5,     // tempo mínimo entre check-ins em andares diferentes
-  intervaloMesmoAndarMin: 30, // intervalo no mesmo andar
+  intervaloMesmoAndarMin: 60, // intervalo no mesmo andar (o painel pode mudar em Ajustes)
   fuso: "America/Sao_Paulo"
 };

@@ -1,5 +1,5 @@
 // Guarda o app no celular para abrir sem internet.
-const CACHE = 'placas-v2';
+const CACHE = 'placas-v3';
 const FILES = ['./', './index.html', './style.css', './config.js', './common.js', './logo.png', './icon-192.png', './icon-512.png', './manifest.webmanifest',
   './lib/firebase-app-compat.js', './lib/firebase-auth-compat.js', './lib/firebase-firestore-compat.js', './lib/jsQR.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });

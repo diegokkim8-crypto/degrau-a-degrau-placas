@@ -170,8 +170,10 @@ td.n,th.n{text-align:right;white-space:nowrap}
       <h2 class="h3">Horário de expediente</h2>
       <label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="hAtivo" style="width:22px;height:22px"> Só aceitar check-ins dentro do horário</label>
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">das <input id="hIni" type="number" min="0" max="23" style="width:90px"> h às <input id="hFim" type="number" min="1" max="24" style="width:90px"> h</div>
-      <button class="btn" id="hSave" style="margin-top:12px">Salvar horário</button><p id="hMsg" class="msg small" role="status"></p>
-      <p class="mute small">Regras fixas do sistema: 5 segundos no mínimo entre andares diferentes e 30 minutos no mesmo andar.</p>
+      <h2 class="h3" style="margin-top:22px">Intervalo no mesmo andar</h2>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><input id="iMin" type="number" min="1" max="1440" style="width:110px"> minutos entre um check-in e outro no mesmo andar</div>
+      <button class="btn" id="hSave" style="margin-top:12px">Salvar ajustes</button><p id="hMsg" class="msg small" role="status"></p>
+      <p class="mute small">Andares diferentes: mínimo de 5 segundos entre um check-in e outro.</p>
     </section>
     <p class="small" style="margin-top:18px">Conectado como <span id="who"></span> · <a href="#" id="out">Sair</a></p>
   </section>
@@ -230,8 +232,9 @@ else firebase.auth().onAuthStateChanged(async u=>{unsubs.forEach(f=>f());unsubs=
   try{await db.doc('config/acesso').get({source:'server'})}catch(e){const c=(e&&e.code)||'';msg($('lMsg'),c==='permission-denied'?'Esta conta ('+u.email+') não está na lista de administradores (config → acesso → admins).':'Não foi possível conferir o acesso ('+c+': '+((e&&e.message)||'')+'). Verifique a internet e tente de novo.',true);await firebase.auth().signOut();return}
   $('login').hidden=true;$('app').hidden=false;$('who').textContent=u.email;route();
   const g=await db.doc('config/geral').get().catch(()=>null);
-  if(g&&!g.exists)await db.doc('config/geral').set({horario:{ativo:false,ini:6,fim:20}}).catch(()=>{});
-  unsubs.push(db.doc('config/geral').onSnapshot(s=>{const h=s.exists?s.data().horario:null;if(h){$('hAtivo').checked=!!h.ativo;$('hIni').value=h.ini;$('hFim').value=h.fim}},()=>{}));
+  if(g&&!g.exists)await db.doc('config/geral').set({horario:{ativo:false,ini:6,fim:20},intervaloMin:60}).catch(()=>{});
+  else if(g&&g.exists&&!g.data().intervaloMin)await db.doc('config/geral').set({intervaloMin:60},{merge:true}).catch(()=>{});
+  unsubs.push(db.doc('config/geral').onSnapshot(s=>{const d=s.exists?s.data():{},h=d.horario;if(h){$('hAtivo').checked=!!h.ativo;$('hIni').value=h.ini;$('hFim').value=h.fim}$('iMin').value=d.intervaloMin||60},()=>{}));
   unsubs.push(db.doc('config/codigos').onSnapshot(s=>{codigos=s.exists?s.data():null;qRender()},()=>{}));
   unsubs.push(db.collection('colaboradores').onSnapshot(s=>{colab={};s.docs.forEach(x=>{colab[x.id]=x.data().nome||''});render()},()=>{}));
   unsubs.push(db.collection('vinculos').onSnapshot(s=>{vinc={};s.docs.forEach(x=>{vinc[x.id]=x.data()});render()},()=>{}));
@@ -321,8 +324,9 @@ $('mSave').addEventListener('click',async()=>{const out=$('mMsg'),m=clean($('mMa
   try{await db.collection('checkins').add({matricula:m,andar:a,degraus:dg(a),ts:firebase.firestore.Timestamp.fromDate(t),codigo:'manual',origem:'manual',lancadoPor:firebase.auth().currentUser.email});msg(out,'Check-in lançado para '+nome(m)+'.');$('mMat').value=''}catch(e){msg(out,'Não foi possível lançar.',true)}});
 
 /* ajustes */
-$('hSave').addEventListener('click',async()=>{const ini=+$('hIni').value,fim=+$('hFim').value;if(!(ini>=0&&fim<=24&&fim>ini))return msg($('hMsg'),'Confira os horários.',true);
-  try{await db.doc('config/geral').set({horario:{ativo:$('hAtivo').checked,ini,fim}});msg($('hMsg'),'Horário salvo.')}catch(e){msg($('hMsg'),'Não foi possível salvar.',true)}});
+$('hSave').addEventListener('click',async()=>{const ini=+$('hIni').value,fim=+$('hFim').value,im=Math.round(+$('iMin').value);if(!(ini>=0&&fim<=24&&fim>ini))return msg($('hMsg'),'Confira os horários.',true);
+  if(!(im>=1&&im<=1440))return msg($('hMsg'),'O intervalo precisa ser de 1 a 1440 minutos.',true);
+  try{await db.doc('config/geral').set({horario:{ativo:$('hAtivo').checked,ini,fim},intervaloMin:im});msg($('hMsg'),'Ajustes salvos.')}catch(e){msg($('hMsg'),'Não foi possível salvar.',true)}});
 
 /* zerar */
 $('zGo').addEventListener('click',async()=>{const out=$('zMsg');if($('zTxt').value.trim().toUpperCase()!=='ZERAR')return msg(out,'Digite ZERAR para confirmar.',true);

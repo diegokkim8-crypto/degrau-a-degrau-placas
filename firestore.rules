@@ -4,7 +4,7 @@ rules_version = '2';
 // O app entra sem login visível (login anônimo do Firebase): cada celular
 // recebe uma identidade própria, que fica ligada a uma única matrícula.
 // O servidor confere o código da placa do mês, o intervalo de 5 segundos
-// entre andares diferentes, os 30 minutos no mesmo andar e o horário.
+// entre andares diferentes, o intervalo no mesmo andar (padrão 1 hora) e o horário.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -77,7 +77,7 @@ service cloud.firestore {
         && request.resource.data.por.keys().hasOnly([chave()]);
       allow update: if dono(m) && estadoNovoOk()
         && request.time > resource.data.ultimoTs + duration.value(5, 's')
-        && (!(chave() in resource.data.por) || request.time > resource.data.por[chave()] + duration.value(30, 'm'))
+        && (!(chave() in resource.data.por) || request.time > resource.data.por[chave()] + duration.value(get(/databases/$(database)/documents/config/geral).data.get('intervaloMin', 60), 'm'))
         && request.resource.data.por.diff(resource.data.por).affectedKeys().hasOnly([chave()]);
     }
 

@@ -194,12 +194,13 @@ async function processar(txt){const q=ler(txt);const out=$('msg');
   try{
     const agora=new Date();
     /* horário de expediente */
-    try{const g=await C.db.doc('config/geral').get();const h=g.exists?g.data().horario:null;
+    let intMin=C.intervaloMesmoAndarMin;
+    try{const g=await C.db.doc('config/geral').get();const gd=g.exists?g.data():{};const h=gd.horario||null;if(gd.intervaloMin)intMin=+gd.intervaloMin;
       if(h&&h.ativo){const hr=C.horaNum(agora);if(hr<h.ini||hr>=h.fim){msg(out,'Check-in só vale das '+h.ini+'h às '+h.fim+'h.',true);return}}}catch(e){}
     /* intervalos */
     const eRef=C.db.doc('estado/'+me.m);let est=null;try{const s=await eRef.get();est=s.exists?s.data():null}catch(e){}
     if(est&&est.ultimoTs){const k='a'+q.a,pa=est.por&&est.por[k];
-      if(pa){const p2=agora-pa.toDate(),lim=C.intervaloMesmoAndarMin*60000;if(p2<lim){msg(out,'Você já fez check-in no '+q.a+'º andar. Faltam '+Math.ceil((lim-p2)/60000)+' min para fazer de novo aqui.',true);return}}
+      if(pa){const p2=agora-pa.toDate(),lim=intMin*60000;if(p2<lim){const f=Math.ceil((lim-p2)/60000);msg(out,'Check-in sequencial não permitido. Você já fez check-in no '+q.a+'º andar. Aguarde '+(intMin%60===0?(intMin/60)+(intMin===60?' hora':' horas'):intMin+' minutos')+' para repetir: faltam '+f+' min.',true);return}}
       if(agora-est.ultimoTs.toDate()<C.minEntreAndaresSeg*1000){msg(out,'Calma! Espere alguns segundos entre um andar e outro.',true);return}}
     /* grava estado + check-in juntos */
     const por=Object.assign({},est&&est.por||{});por['a'+q.a]=ST();
@@ -211,7 +212,7 @@ async function processar(txt){const q=ler(txt);const out=$('msg');
     let feito=false;const t=setTimeout(()=>{if(!feito)$('tkS').textContent='Sem internet agora. O check-in será enviado sozinho quando a conexão voltar.'},4000);
     b.commit().then(()=>{feito=true;clearTimeout(t);item.st='confirmado';save();render();$('tkS').textContent='Confirmado no sistema.'})
      .catch(err=>{feito=true;clearTimeout(t);item.st='recusado';save();render();
-       ticket(false,q.a,agora,'Check-in recusado',err&&err.code==='permission-denied'?'O QR Code desta placa não vale mais (placa de outro mês) ou o intervalo não foi respeitado.':'Não foi possível registrar. Tente de novo.')});
+       ticket(false,q.a,agora,'Check-in recusado',err&&err.code==='permission-denied'?'Check-in sequencial não permitido, ou a placa é de outro mês. No mesmo andar, aguarde 1 hora entre um check-in e outro.':'Não foi possível registrar. Tente de novo.')});
   }finally{ocupado=false;if(location.hash)try{history.replaceState(null,'',location.pathname)}catch(e){}}
 }
 function fromHash(){if(/p-[1-6]-/i.test(location.hash))processar(location.hash)}

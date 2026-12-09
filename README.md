@@ -11,7 +11,7 @@ Segunda opção do sistema: sem tablets. Cada andar tem uma placa com QR Code, e
 - Degraus por andar: 1º = 12; do 2º ao 6º = 10.
 - Cadastro uma vez só no app (matrícula), e a matrícula fica ligada àquele celular. Troca de celular só com liberação no painel.
 - Tempo mínimo de 5 segundos entre check-ins em andares diferentes.
-- Intervalo de 30 minutos no mesmo andar.
+- No mesmo andar, intervalo de 1 hora entre um check-in e outro (check-in sequencial não é aceito). O tempo pode ser mudado no painel, em Ajustes.
 - Horário de expediente opcional (ligado no painel, em Ajustes).
 - Códigos das placas trocados pela comissão no início de cada mês. Placa antiga deixa de valer.
 - Tudo isso é conferido pelo banco de dados (arquivo `firestore.rules`), e não só pelo app.
