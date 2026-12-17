@@ -87,7 +87,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 
 <div class="wrap" id="app" hidden>
   <nav class="nav" aria-label="Seções">
-    <a href="#painel" data-v="painel">Painel</a><a href="#checkins" data-v="checkins">Check-ins do mês</a><a href="#placas" data-v="placas">Placas</a><a href="#colaboradores" data-v="colaboradores">Colaboradores</a><a href="#ajustes" data-v="ajustes">Ajustes</a>
+    <a href="#painel" data-v="painel">Painel</a><a href="#checkins" data-v="checkins">Check-ins do mês</a><a href="#placas" data-v="placas">Placas</a><a href="#quiz" data-v="quiz">Quiz</a><a href="#colaboradores" data-v="colaboradores">Colaboradores</a><a href="#ajustes" data-v="ajustes">Ajustes</a>
     <span class="sp"></span>
     <a href="#zerar" class="trash" aria-label="Zerar check-ins" title="Zerar check-ins" style="border:0;background:transparent;padding:0"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></a>
   </nav>
@@ -95,7 +95,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 
   <!-- PAINEL -->
   <section class="view" id="v-painel">
-    <div class="ph"><div><h1 style="font-size:clamp(28px,4vw,40px)">Acompanhamento do desafio</h1><p class="mute" style="margin:6px 0 0">Degraus por andar: 1º = 12; do 2º ao 6º = 10. Atualiza sozinho.</p></div>
+    <div class="ph"><div><h1 style="font-size:clamp(28px,4vw,40px)">Acompanhamento do desafio</h1><p class="mute" style="margin:6px 0 0">Degraus por andar: 1º = 12; do 2º ao 5º = 10. Quiz certo vale pontos extras. Atualiza sozinho.</p></div>
       <div class="acts"><select id="pMonth" aria-label="Mês" style="width:auto"></select><button class="btn" id="pXlsx">Baixar Excel</button></div></div>
     <div class="kpis">
       <div class="card kpi"><b id="kDeg">0</b><span class="mute small">degraus no mês</span></div>
@@ -154,7 +154,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
         <p class="mute small">Para quem não tem celular e registrou na folha de presença.</p>
         <div style="display:grid;gap:8px">
           <input id="mMat" inputmode="numeric" placeholder="Matrícula">
-          <select id="mAndar"><option value="1">1º andar (12 degraus)</option><option value="2">2º andar (10)</option><option value="3">3º andar (10)</option><option value="4">4º andar (10)</option><option value="5">5º andar (10)</option><option value="6">6º andar (10)</option></select>
+          <select id="mAndar"><option value="1">1º andar (12 degraus)</option><option value="2">2º andar (10)</option><option value="3">3º andar (10)</option><option value="4">4º andar (10)</option><option value="5">5º andar (10)</option></select>
           <div style="display:flex;gap:8px"><input id="mDia" type="date"><input id="mHora" type="time"></div>
           <button class="btn" id="mSave">Lançar check-in</button><p id="mMsg" class="msg small" role="status"></p>
         </div>
@@ -162,6 +162,35 @@ td.n,th.n{text-align:right;white-space:nowrap}
     </div>
     <section class="card" style="margin-top:18px"><h2 class="h3">Colaboradores e celulares</h2><p class="mute small" style="margin:-6px 0 8px">Cada matrícula fica ligada a um celular. Para quem trocou de celular, toque em Liberar troca.</p>
       <div class="scroll"><table class="stack"><thead><tr><th>Nome</th><th>Matrícula</th><th>App</th><th></th></tr></thead><tbody id="cRows"></tbody></table></div></section>
+  </section>
+
+  <!-- QUIZ -->
+  <section class="view" id="v-quiz">
+    <div class="ph"><div><h1 style="font-size:clamp(26px,4vw,36px)">Quiz com pontos extras</h1><p class="mute" style="margin:6px 0 0;max-width:720px">Ao liberar um quiz, ele aparece no celular do colaborador logo depois de um check-in nas placas. Quem acertar todas as perguntas ganha os pontos extras. Cada pessoa responde uma vez só.</p></div></div>
+    <section class="card" id="qzAtivoBox" style="margin-bottom:18px;border:2px solid var(--line)">
+      <h2 class="h3">Quiz liberado agora</h2>
+      <p id="qzAtivo" style="margin:0 0 10px">Nenhum quiz liberado.</p>
+      <button class="btn red" id="qzEncerrar" hidden>Encerrar quiz</button>
+    </section>
+    <section class="card" style="margin-bottom:18px">
+      <h2 class="h3">Quizzes salvos</h2>
+      <div class="scroll"><table class="stack"><thead><tr><th>Quiz</th><th class="n">Perguntas</th><th class="n">Pontos extras</th><th class="n">Respostas</th><th class="n">Acertaram tudo</th><th></th></tr></thead><tbody id="qzRows"><tr><td colspan="6" class="mute">Nenhum quiz salvo.</td></tr></tbody></table></div>
+    </section>
+    <section class="card" id="qzResBox" hidden style="margin-bottom:18px">
+      <h2 class="h3" id="qzResTit">Resultados</h2>
+      <div class="scroll"><table class="stack"><thead><tr><th>Colaborador</th><th>Matrícula</th><th>Data</th><th>Resultado</th></tr></thead><tbody id="qzResRows"></tbody></table></div>
+    </section>
+    <section class="card">
+      <h2 class="h3">Novo quiz</h2>
+      <p class="mute small" style="margin-top:-6px">Cole o quiz no formato abaixo: título na primeira linha; perguntas numeradas (1., 2. …); alternativas A., B., C., D.; e a linha "Resposta correta: X" depois de cada pergunta. As respostas certas ficam guardadas só para a comissão.</p>
+      <div style="display:grid;gap:10px">
+        <label class="small" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">Pontos extras para quem acertar tudo: <input id="qzBonus" type="number" min="1" max="1000" value="60" style="width:110px"> degraus</label>
+        <textarea id="qzTexto" rows="14"></textarea>
+        <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn alt" id="qzVer">Conferir perguntas</button><button class="btn" id="qzSalvar">Salvar quiz</button></div>
+        <p id="qzMsg" class="msg small" role="status"></p>
+        <div id="qzPrev"></div>
+      </div>
+    </section>
   </section>
 
   <!-- AJUSTES -->
@@ -208,11 +237,11 @@ const C=window.DDG,{db,esc,dia,mes,ano,hora,br,fmt,clean,dg,acumulado,msg}=C;
 const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,'0');
 const brDia=s=>s.split('-').reverse().join('/');
-let all=[],colab={},vinc={},codigos=null,unsubs=[];
+let all=[],bon=[],colab={},vinc={},codigos=null,unsubs=[];
 const APP=new URL('../',location.href).href;
 
 /* rotas */
-const VIEWS=['painel','checkins','placas','colaboradores','ajustes','zerar'];
+const VIEWS=['painel','checkins','placas','quiz','colaboradores','ajustes','zerar'];
 function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'painel';
   document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));
   document.querySelectorAll('.nav a[data-v]').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
@@ -238,6 +267,10 @@ else firebase.auth().onAuthStateChanged(async u=>{unsubs.forEach(f=>f());unsubs=
   unsubs.push(db.doc('config/codigos').onSnapshot(s=>{codigos=s.exists?s.data():null;qRender()},()=>{}));
   unsubs.push(db.collection('colaboradores').onSnapshot(s=>{colab={};s.docs.forEach(x=>{colab[x.id]=x.data().nome||''});render()},()=>{}));
   unsubs.push(db.collection('vinculos').onSnapshot(s=>{vinc={};s.docs.forEach(x=>{vinc[x.id]=x.data()});render()},()=>{}));
+  unsubs.push(db.doc('config/quiz').onSnapshot(s=>{cfgQuiz=s.exists?s.data():null;qzRender()},()=>{}));
+  unsubs.push(db.collection('quizzes').onSnapshot(s=>{quizzes={};s.docs.forEach(x=>{const d=x.data();quizzes[x.id]=Object.assign({},d,{criadoMs:d.criadoEm?d.criadoEm.toMillis():Date.now()})});qzRender()},()=>{}));
+  unsubs.push(db.collection('quizRespostas').onSnapshot(s=>{respQ=s.docs.map(x=>{const d=x.data();if(!d.ts)return null;const t=d.ts.toDate();return {matricula:d.matricula,quizId:d.quizId,acertou:!!d.acertou,bonus:d.bonus||0,ms:t.getTime(),dia:dia(t),mes:mes(t),ano:ano(t),hora:hora(t),br:br(t)}}).filter(Boolean);
+    bon=respQ.filter(r=>r.acertou).map(r=>({matricula:r.matricula,andar:0,deg:r.bonus,ms:r.ms,dia:r.dia,mes:r.mes,ano:r.ano,hora:r.hora,br:r.br,origem:'quiz',quizId:r.quizId}));render();qzRender()},()=>{}));
   unsubs.push(db.collection('checkins').onSnapshot(s=>{all=s.docs.map(x=>{const d=x.data();if(!d.ts)return null;const t=d.ts.toDate();return {id:x.id,matricula:d.matricula,andar:d.andar,deg:d.degraus||dg(d.andar),ms:t.getTime(),dia:dia(t),mes:mes(t),ano:ano(t),hora:hora(t),br:br(t),origem:d.origem||''}}).filter(Boolean);render()},e=>msg($('note'),'Não foi possível ler os check-ins.',true)));
 });
 $('lForm').addEventListener('submit',async e=>{e.preventDefault();msg($('lMsg'),'Entrando…');
@@ -249,7 +282,7 @@ $('out').addEventListener('click',e=>{e.preventDefault();firebase.auth().signOut
 /* painel */
 const nome=m=>colab[m]||'';
 const soma=l=>l.reduce((t,c)=>t+c.deg,0);
-function rank(l){const g={};l.forEach(c=>{const r=g[c.matricula]||(g[c.matricula]=[c.matricula,0,0]);r[1]++;r[2]+=c.deg});return Object.values(g).sort((a,b)=>b[2]-a[2]||b[1]-a[1])}
+function rank(l){const g={};l.forEach(c=>{const r=g[c.matricula]||(g[c.matricula]=[c.matricula,0,0]);if(c.origem!=='quiz')r[1]++;r[2]+=c.deg});return Object.values(g).sort((a,b)=>b[2]-a[2]||b[1]-a[1])}
 function rows(r){return r.length?r.slice(0,20).map(([m,n,d],i)=>`<tr><td><span class="medal ${i<3?'m'+(i+1):''}">${i+1}</span></td><td><strong>${esc(nome(m)||m)}</strong>${nome(m)?`<br><span class="mute small">${esc(m)}</span>`:''}</td><td class="n">${fmt(n)}</td><td class="n"><strong>${fmt(d)}</strong></td></tr>`).join(''):'<tr><td colspan="4" class="mute">Sem check-ins no período.</td></tr>'}
 function bars(el,items){const mx=Math.max(1,...items.map(x=>x[1]));el.innerHTML=items.map(([l,v])=>`<div class="hb"><span>${esc(l)}</span><span class="t"><i style="width:${v/mx*100}%"></i></span><b>${fmt(v)}</b></div>`).join('')}
 function alertas(){const out=[],por={};all.forEach(c=>(por[c.matricula]=por[c.matricula]||[]).push(c));
@@ -259,17 +292,18 @@ function alertas(){const out=[],por={};all.forEach(c=>(por[c.matricula]=por[c.ma
   return out.sort((a,b)=>b.ms-a.ms).slice(0,40)}
 function render(){const mo=$('pMonth').value,y=+mo.slice(0,4),hoje=dia(new Date());
   const m=all.filter(c=>c.mes===mo),yr=all.filter(c=>c.ano===y),ppl=new Set(m.map(c=>c.matricula)).size;
-  $('kDeg').textContent=fmt(soma(m));$('kChk').textContent=fmt(m.length);$('kPeople').textContent=fmt(ppl);$('kAvg').textContent=fmt(ppl?Math.round(soma(m)/ppl):0);$('kToday').textContent=fmt(all.filter(c=>c.dia===hoje).length);$('kYear').textContent=fmt(soma(yr));
+  const bm=bon.filter(c=>c.mes===mo),by=bon.filter(c=>c.ano===y);
+  $('kDeg').textContent=fmt(soma(m)+soma(bm));$('kChk').textContent=fmt(m.length);$('kPeople').textContent=fmt(ppl);$('kAvg').textContent=fmt(ppl?Math.round((soma(m)+soma(bm))/ppl):0);$('kToday').textContent=fmt(all.filter(c=>c.dia===hoje).length);$('kYear').textContent=fmt(soma(yr)+soma(by));
   const nd=new Date(y,+mo.slice(5,7),0).getDate(),per=Array(nd).fill(0);m.forEach(c=>{const d=+c.dia.slice(8,10);if(d>=1&&d<=nd)per[d-1]++});const mx=Math.max(1,...per);
   $('gDays').innerHTML=per.map((v,i)=>`<div class="${v?'':'z'}" style="height:${v?Math.max(4,v/mx*100):1}%" title="Dia ${i+1}: ${v}">${v?`<span>${v}</span>`:''}</div>`).join('');$('gDaysLab').innerHTML=`<span>1</span><span>${Math.ceil(nd/2)}</span><span>${nd}</span>`;
-  bars($('gFloors'),[6,5,4,3,2,1].map(a=>[a+'º andar',m.filter(c=>c.andar===a).length]));
+  bars($('gFloors'),[5,4,3,2,1].map(a=>[a+'º andar',m.filter(c=>c.andar===a).length]));
   const hs={};m.forEach(c=>{const h=c.hora.slice(0,2);hs[h]=(hs[h]||0)+1});const hk=Object.keys(hs).sort();bars($('gHours'),hk.length?hk.map(h=>[h+'h',hs[h]]):[['—',0]]);
-  $('rMonth').innerHTML=rows(rank(m));$('rYear').innerHTML=rows(rank(yr));
+  $('rMonth').innerHTML=rows(rank(m.concat(bm)));$('rYear').innerHTML=rows(rank(yr.concat(by)));
   const al=alertas();$('rAlert').innerHTML=al.length?al.map(a=>`<tr><td>${esc(br(new Date(a.ms)))}</td><td><strong>${esc(nome(a.m)||a.m)}</strong> <span class="mute small">${esc(a.m)}</span></td><td><span class="tag warn">${esc(a.mot)}</span></td></tr>`).join(''):'<tr><td colspan="3" class="mute">Nenhum alerta.</td></tr>';
   const q=$('pSearch').value.trim().toLowerCase();
   const mats=[...new Set([...Object.keys(colab),...yr.map(c=>c.matricula)])];
   const lin=mats.map(k=>{const cy=yr.filter(c=>c.matricula===k),last=all.filter(c=>c.matricula===k).sort((a,b)=>b.ms-a.ms)[0];
-    return {k,n:nome(k),h:all.filter(c=>c.matricula===k&&c.dia===hoje).length,m:m.filter(c=>c.matricula===k).length,y:cy.length,yd:soma(cy),last:last?last.br+' '+last.hora:'—',app:!!vinc[k]}})
+    return {k,n:nome(k),h:all.filter(c=>c.matricula===k&&c.dia===hoje).length,m:m.filter(c=>c.matricula===k).length,y:cy.length,yd:soma(cy)+soma(by.filter(c=>c.matricula===k)),last:last?last.br+' '+last.hora:'—',app:!!vinc[k]}})
     .filter(r=>!q||r.k.toLowerCase().includes(q)||r.n.toLowerCase().includes(q)).sort((a,b)=>b.m-a.m||b.yd-a.yd||a.n.localeCompare(b.n));
   $('rPeople').innerHTML=lin.length?lin.map(r=>`<tr><td><strong>${esc(r.n||'—')}</strong></td><td>${esc(r.k)}</td><td class="n">${fmt(r.h)}</td><td class="n">${fmt(r.m)}</td><td class="n">${fmt(r.y)}</td><td class="n"><strong>${fmt(r.yd)}</strong></td><td>${esc(r.last)}</td><td><span class="tag ${r.app?'on':'off'}">${r.app?'Cadastrado':'Sem cadastro'}</span></td></tr>`).join(''):'<tr><td colspan="8" class="mute">Nenhum colaborador.</td></tr>';
   const cm=[...new Set([...Object.keys(colab),...Object.keys(vinc)])].sort((a,b)=>(nome(a)||a).localeCompare(nome(b)||b));
@@ -289,11 +323,12 @@ function lRender(){const mo=$('lMonth').value,q=$('lSearch').value.trim().toLowe
 $('pXlsx').addEventListener('click',()=>{if(typeof XLSX==='undefined')return msg($('note'),'O gerador de Excel não carregou. Recarregue a página.',true);
   const mo=$('pMonth').value,y=+mo.slice(0,4),wb=XLSX.utils.book_new(),ord=[...all].sort((a,b)=>a.ms-b.ms);
   const s1=XLSX.utils.aoa_to_sheet([['Data','Hora','Matrícula','Nome','Andar','Degraus','Origem'],...ord.map(c=>[c.br,c.hora,c.matricula,nome(c.matricula),c.andar,c.deg,c.origem==='manual'?'Manual':'Placa'])]);s1['!cols']=[{wch:12},{wch:8},{wch:12},{wch:28},{wch:8},{wch:9},{wch:9}];XLSX.utils.book_append_sheet(wb,s1,'Todos os check-ins');
-  const tab=l=>[['Posição','Matrícula','Nome','Check-ins','Degraus'],...rank(l).map(([k,n,d],i)=>[i+1,k,nome(k),n,d])];
-  const s2=XLSX.utils.aoa_to_sheet(tab(all.filter(c=>c.mes===mo)));s2['!cols']=[{wch:9},{wch:12},{wch:28},{wch:10},{wch:10}];XLSX.utils.book_append_sheet(wb,s2,'Ranking '+mo);
-  const s3=XLSX.utils.aoa_to_sheet(tab(all.filter(c=>c.ano===y)));s3['!cols']=s2['!cols'];XLSX.utils.book_append_sheet(wb,s3,'Ranking '+y);
+  const tab=l=>[['Posição','Matrícula','Nome','Check-ins','Degraus (com quiz)'],...rank(l).map(([k,n,d],i)=>[i+1,k,nome(k),n,d])];
+  const s2=XLSX.utils.aoa_to_sheet(tab(all.filter(c=>c.mes===mo).concat(bon.filter(c=>c.mes===mo))));s2['!cols']=[{wch:9},{wch:12},{wch:28},{wch:10},{wch:10}];XLSX.utils.book_append_sheet(wb,s2,'Ranking '+mo);
+  const s3=XLSX.utils.aoa_to_sheet(tab(all.filter(c=>c.ano===y).concat(bon.filter(c=>c.ano===y))));s3['!cols']=s2['!cols'];XLSX.utils.book_append_sheet(wb,s3,'Ranking '+y);
   const mats=[...new Set([...Object.keys(colab),...all.map(c=>c.matricula)])];
   const s4=XLSX.utils.aoa_to_sheet([['Matrícula','Nome','Check-ins no mês','Check-ins no ano','Degraus no ano','App cadastrado'],...mats.map(k=>{const cy=all.filter(c=>c.matricula===k&&c.ano===y);return [k,nome(k),all.filter(c=>c.matricula===k&&c.mes===mo).length,cy.length,soma(cy),vinc[k]?'Sim':'Não']})]);s4['!cols']=[{wch:12},{wch:28},{wch:16},{wch:16},{wch:15},{wch:14}];XLSX.utils.book_append_sheet(wb,s4,'Por colaborador');
+  const s5=XLSX.utils.aoa_to_sheet([['Data','Hora','Matrícula','Nome','Quiz','Resultado','Pontos extras'],...[...respQ].sort((a,b)=>a.ms-b.ms).map(r=>[r.br,r.hora,r.matricula,nome(r.matricula),(quizzes[r.quizId]||{}).titulo||r.quizId,r.acertou?'Acertou tudo':'Não acertou tudo',r.acertou?r.bonus:0])]);s5['!cols']=[{wch:12},{wch:8},{wch:12},{wch:28},{wch:40},{wch:18},{wch:14}];XLSX.utils.book_append_sheet(wb,s5,'Quiz');
   XLSX.writeFile(wb,'Desafio Degrau a Degrau - placas - checkins.xlsx')});
 
 /* placas */
@@ -301,12 +336,12 @@ const mesNome=k=>{const [y,m]=k.split('-');return new Date(+y,+m-1,15).toLocaleD
 function qRender(){if(!$('v-placas').classList.contains('on'))return;
   if(!codigos){$('qInfo').textContent='Ainda não há códigos. Toque em Gerar códigos novos.';$('placas').innerHTML='';$('qPrint').disabled=true;return}
   $('qPrint').disabled=false;$('qInfo').textContent='Códigos válidos desde '+mesNome(codigos.mes)+'. Troque no início de cada mês.';
-  $('placas').innerHTML=[1,2,3,4,5,6].map(a=>`<article class="placa"><img class="lg" src="../logo.png" alt="Sicoob Credicopa"><div class="ds">DESAFIO DEGRAU A DEGRAU</div><div class="an">${a}º<small>ANDAR</small></div><div class="qr" id="qr${a}"></div><div class="dg">Este andar vale ${dg(a)} degraus</div><div class="ac">Do térreo até aqui: ${acumulado(a)} degraus</div><div class="ins">Aponte a câmera do celular para o QR Code ou abra o app Degrau a Degrau.</div><div class="ft">Placa de ${esc(mesNome(codigos.mes))} · Cada degrau conta!</div></article>`).join('');
-  if(typeof QRCode!=='undefined')[1,2,3,4,5,6].forEach(a=>new QRCode($('qr'+a),{text:APP+'#p-'+a+'-'+codigos['a'+a],width:512,height:512,correctLevel:QRCode.CorrectLevel.M}))}
+  $('placas').innerHTML=[1,2,3,4,5].map(a=>`<article class="placa"><img class="lg" src="../logo.png" alt="Sicoob Credicopa"><div class="ds">DESAFIO DEGRAU A DEGRAU</div><div class="an">${a}º<small>ANDAR</small></div><div class="qr" id="qr${a}"></div><div class="dg">Este andar vale ${dg(a)} degraus</div><div class="ac">Do térreo até aqui: ${acumulado(a)} degraus</div><div class="ins">Aponte a câmera do celular para o QR Code ou abra o app Degrau a Degrau.</div><div class="ft">Placa de ${esc(mesNome(codigos.mes))} · Cada degrau conta!</div></article>`).join('');
+  if(typeof QRCode!=='undefined')[1,2,3,4,5].forEach(a=>new QRCode($('qr'+a),{text:APP+'#p-'+a+'-'+codigos['a'+a],width:512,height:512,correctLevel:QRCode.CorrectLevel.M}))}
 $('qPrint').addEventListener('click',()=>window.print());
 $('qNovo').addEventListener('click',()=>{$('qConf').hidden=!$('qConf').hidden});$('qNao').addEventListener('click',()=>{$('qConf').hidden=true});
 $('qSim').addEventListener('click',async()=>{const r=()=>{const a=new Uint8Array(6);crypto.getRandomValues(a);return Array.from(a,b=>(b%36).toString(36)).join('')};
-  const novo={mes:mes(new Date())};for(let a=1;a<=6;a++)novo['a'+a]=r();
+  const novo={mes:mes(new Date())};for(let a=1;a<=5;a++)novo['a'+a]=r();
   $('qConf').hidden=true;try{await db.doc('config/codigos').set(novo);msg($('note'),'Códigos novos gerados. Imprima e cole as placas novas.')}catch(e){msg($('note'),'Não foi possível gerar os códigos.',true)}});
 
 /* colaboradores */
@@ -322,6 +357,45 @@ $('mSave').addEventListener('click',async()=>{const out=$('mMsg'),m=clean($('mMa
   if(!m)return msg(out,'Digite a matrícula.',true);if(!colab[m])return msg(out,'Matrícula não cadastrada.',true);
   const t=new Date($('mDia').value+'T'+($('mHora').value||'12:00')+':00-03:00');if(isNaN(t))return msg(out,'Data ou hora inválida.',true);
   try{await db.collection('checkins').add({matricula:m,andar:a,degraus:dg(a),ts:firebase.firestore.Timestamp.fromDate(t),codigo:'manual',origem:'manual',lancadoPor:firebase.auth().currentUser.email});msg(out,'Check-in lançado para '+nome(m)+'.');$('mMat').value=''}catch(e){msg(out,'Não foi possível lançar.',true)}});
+
+/* quiz */
+$('qzTexto').value='Quiz 01 – Educação Financeira e Voluntariado\n\n1. Qual é a principal finalidade de um planejamento financeiro pessoal?\nA. Utilizar toda a renda mensal para quitar despesas imediatas.\nB. Aumentar o consumo conforme a disponibilidade de crédito.\nC. Controlar receitas e despesas, estabelecer prioridades e alcançar objetivos.\nD. Eliminar todos os gastos com lazer e entretenimento.\nResposta correta: C\n\n2. Uma pessoa deseja começar a construir uma reserva financeira. Qual atitude é mais adequada?\nA. Utilizar o limite do cartão de crédito para formar a reserva.\nB. Esperar receber um valor elevado para começar a guardar.\nC. Guardar somente o dinheiro que eventualmente sobrar, sem planejamento.\nD. Guardar regularmente uma parte da renda, conforme suas possibilidades.\nResposta correta: D\n\n3. O que caracteriza o consumo consciente?\nA. Aproveitar todas as promoções disponíveis para economizar.\nB. Priorizar compras parceladas para preservar o dinheiro disponível.\nC. Comprar produtos de menor preço, independentemente da necessidade.\nD. Avaliar necessidade, orçamento, qualidade e impactos da compra antes de decidir.\nResposta correta: D\n\n4. Qual alternativa apresenta uma atitude de voluntariado?\nA. Realizar uma atividade comunitária exclusivamente em troca de remuneração.\nB. Executar atividades obrigatórias do próprio cargo profissional.\nC. Dedicar tempo e habilidades, de forma livre e não remunerada, para contribuir com uma causa.\nD. Participar de uma ação somente quando houver premiação individual.\nResposta correta: C\n\n5. Qual dos princípios do cooperativismo está diretamente relacionado à união de esforços para alcançar objetivos comuns?\nA. Adesão livre e voluntária.\nB. Autonomia e independência.\nC. Cooperação entre cooperativas.\nD. Gestão democrática.\nResposta correta: C';
+let quizzes={},cfgQuiz=null,respQ=[],qzSel=null,qzConf=null;
+function parseQuiz(txt){const L=String(txt||'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);if(!L.length)return {erro:'Cole o quiz no campo.'};
+  let titulo='',qs=[],cur=null;const LET='ABCDE';
+  for(const l of L){let m;
+    if((m=l.match(/^(\d+)\s*[.)\-]\s*(.+)$/))){cur={p:m[2].trim(),ops:[],c:-1};qs.push(cur);continue}
+    if(cur&&(m=l.match(/^([A-Ea-e])\s*[.)\-]\s*(.+)$/))){cur.ops.push(m[2].trim());continue}
+    if(cur&&(m=l.match(/^resposta\s*correta\s*[:\-]?\s*([A-Ea-e])\b/i))){cur.c=LET.indexOf(m[1].toUpperCase());continue}
+    if(!qs.length&&!titulo){titulo=l;continue}
+    if(cur&&!cur.ops.length)cur.p+=' '+l}
+  if(!titulo)titulo='Quiz';
+  if(!qs.length)return {erro:'Nenhuma pergunta encontrada. Numere as perguntas (1., 2. …).'};
+  for(let i=0;i<qs.length;i++){const q=qs[i];if(q.ops.length<2)return {erro:'A pergunta '+(i+1)+' precisa de pelo menos 2 alternativas.'};if(q.c<0||q.c>=q.ops.length)return {erro:'Falta a linha "Resposta correta" na pergunta '+(i+1)+'.'}}
+  return {titulo:titulo.slice(0,120),qs}}
+function prevQuiz(r){const LET='ABCDE';$('qzPrev').innerHTML='<h3 style="margin:8px 0">'+esc(r.titulo)+'</h3>'+r.qs.map((q,i)=>'<div class="card" style="margin:8px 0;padding:14px"><b>'+(i+1)+'. '+esc(q.p)+'</b><ul style="margin:6px 0 0;padding-left:18px">'+q.ops.map((o,j)=>'<li'+(j===q.c?' style="color:var(--okc);font-weight:700"':'')+'>'+LET[j]+'. '+esc(o)+(j===q.c?' ✓':'')+'</li>').join('')+'</ul></div>').join('')}
+$('qzVer').addEventListener('click',()=>{const r=parseQuiz($('qzTexto').value);if(r.erro){$('qzPrev').innerHTML='';return msg($('qzMsg'),r.erro,true)}msg($('qzMsg'),r.qs.length+' perguntas encontradas. Confira as respostas certas (em verde).');prevQuiz(r)});
+$('qzSalvar').addEventListener('click',async()=>{const r=parseQuiz($('qzTexto').value),bonus=Math.round(+$('qzBonus').value);if(r.erro)return msg($('qzMsg'),r.erro,true);
+  if(!(bonus>=1&&bonus<=1000))return msg($('qzMsg'),'Os pontos extras precisam ser de 1 a 1000.',true);
+  try{const ref=db.collection('quizzes').doc(),b=db.batch();
+    b.set(ref,{titulo:r.titulo,bonus,perguntas:r.qs.map(q=>({p:q.p,ops:q.ops})),n:r.qs.length,criadoEm:firebase.firestore.FieldValue.serverTimestamp()});
+    b.set(db.doc('quizGabarito/'+ref.id),{respostas:r.qs.map(q=>q.c)});await b.commit();
+    msg($('qzMsg'),'Quiz salvo. Para soltar para os colaboradores, toque em Liberar na lista acima.');$('qzPrev').innerHTML=''}
+  catch(e){msg($('qzMsg'),'Não foi possível salvar o quiz.',true)}});
+function qzRender(){const ids=Object.keys(quizzes).sort((a,b)=>(quizzes[b].criadoMs||0)-(quizzes[a].criadoMs||0));
+  const ativo=cfgQuiz&&cfgQuiz.ativo?cfgQuiz.id:null;
+  $('qzAtivo').textContent=ativo&&quizzes[ativo]?quizzes[ativo].titulo+' · vale +'+quizzes[ativo].bonus+' degraus · liberado em '+(cfgQuiz.liberadoEm?br(cfgQuiz.liberadoEm.toDate())+' '+hora(cfgQuiz.liberadoEm.toDate()):'agora'):'Nenhum quiz liberado.';
+  $('qzEncerrar').hidden=!ativo;$('qzAtivoBox').style.borderColor=ativo?'var(--gr)':'var(--line)';
+  $('qzRows').innerHTML=ids.length?ids.map(id=>{const q=quizzes[id],rs=respQ.filter(r=>r.quizId===id),ok=rs.filter(r=>r.acertou).length,on=id===ativo;
+    return '<tr><td><strong>'+esc(q.titulo)+'</strong>'+(on?' <span class="tag on">Liberado</span>':'')+'</td><td class="n">'+fmt(q.n||0)+'</td><td class="n">+'+fmt(q.bonus)+'</td><td class="n">'+fmt(rs.length)+'</td><td class="n">'+fmt(ok)+'</td><td style="white-space:nowrap">'+(on?'':'<button class="btn" data-lib-q="'+esc(id)+'" style="min-height:40px;padding:0 12px">'+(qzConf===id?'Toque de novo para liberar':'Liberar')+'</button> ')+'<button class="btn alt" data-res-q="'+esc(id)+'" style="min-height:40px;padding:0 12px">Resultados</button></td></tr>'}).join(''):'<tr><td colspan="6" class="mute">Nenhum quiz salvo.</td></tr>';
+  if(qzSel&&quizzes[qzSel]){const rs=respQ.filter(r=>r.quizId===qzSel).sort((a,b)=>b.ms-a.ms);$('qzResBox').hidden=false;$('qzResTit').textContent='Resultados · '+quizzes[qzSel].titulo;
+    $('qzResRows').innerHTML=rs.length?rs.map(r=>'<tr><td><strong>'+esc(nome(r.matricula)||'—')+'</strong></td><td>'+esc(r.matricula)+'</td><td>'+esc(r.br+' '+r.hora)+'</td><td><span class="tag '+(r.acertou?'on':'off')+'">'+(r.acertou?'Acertou tudo · +'+r.bonus:'Não acertou tudo')+'</span></td></tr>').join(''):'<tr><td colspan="4" class="mute">Ninguém respondeu ainda.</td></tr>'}}
+$('qzRows').addEventListener('click',async e=>{const l=e.target.closest('[data-lib-q]'),r=e.target.closest('[data-res-q]');
+  if(r){qzSel=r.dataset.resQ;qzRender();$('qzResBox').scrollIntoView({behavior:'smooth',block:'start'});return}
+  if(!l)return;const id=l.dataset.libQ;if(qzConf!==id){qzConf=id;qzRender();return}qzConf=null;
+  try{await db.doc('config/quiz').set({id,ativo:true,titulo:quizzes[id].titulo,bonus:quizzes[id].bonus,liberadoEm:firebase.firestore.FieldValue.serverTimestamp()});msg($('note'),'Quiz liberado! Ele aparece para cada colaborador depois do próximo check-in.')}catch(err){msg($('note'),'Não foi possível liberar o quiz.',true)}});
+$('qzEncerrar').addEventListener('click',async()=>{const b=$('qzEncerrar');if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='Toque de novo para encerrar';return}
+  b.dataset.ok='';b.textContent='Encerrar quiz';try{await db.doc('config/quiz').update({ativo:false});msg($('note'),'Quiz encerrado.')}catch(err){msg($('note'),'Não foi possível encerrar.',true)}});
 
 /* ajustes */
 $('hSave').addEventListener('click',async()=>{const ini=+$('hIni').value,fim=+$('hFim').value,im=Math.round(+$('iMin').value);if(!(ini>=0&&fim<=24&&fim>ini))return msg($('hMsg'),'Confira os horários.',true);

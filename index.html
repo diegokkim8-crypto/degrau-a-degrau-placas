@@ -40,6 +40,16 @@
 .cam .frame i{width:min(72vw,320px);aspect-ratio:1;border:4px solid #C9D200;border-radius:24px;box-shadow:0 0 0 100vmax rgba(0,0,0,.45)}
 .cam .bar{padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:grid;gap:10px;background:#000;color:#fff;text-align:center}
 .cam .bar button{min-height:48px;border-radius:12px;border:2px solid #555;background:transparent;color:#fff;font-weight:700}
+.quizcta{background:linear-gradient(135deg,#003641,#00A091);color:#fff;border-radius:20px;padding:20px;display:grid;gap:10px;text-align:center}
+.quizcta b{font-size:22px}.quizcta .btn{background:#C9D200;color:#003641;font-size:18px}
+.quizcta.teaser{background:var(--card);color:var(--ink);border:2px dashed var(--tq)}
+.qz{position:fixed;inset:0;background:var(--bg);z-index:20;overflow:auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}
+.qz .in{max-width:520px;margin:0 auto;display:grid;gap:14px}
+.qq{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.qq p{margin:0 0 10px;font-weight:700}
+.qq label{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:2px solid var(--line);border-radius:12px;margin-top:8px;cursor:pointer;min-height:44px}
+.qq input{margin-top:3px;width:20px;height:20px;flex:none}
+.qq label:has(input:checked){border-color:var(--tq);background:light-dark(#e6f6f4,#0f3a3a)}
 #foto{position:absolute;opacity:0;width:1px;height:1px}
 .mat{font-size:28px;letter-spacing:.06em;text-align:center;font-weight:700}
 </style>
@@ -81,6 +91,7 @@
       <p style="font-weight:800;color:var(--tq);margin:12px 0 0" id="tkP"></p>
       <p class="small mute" style="margin:6px 0 0" id="tkS"></p>
     </div>
+    <div class="quizcta" id="qzCta" hidden></div>
     <div class="tiles">
       <div class="tile"><b id="sDay">0</b><span class="small mute">degraus hoje</span></div>
       <div class="tile"><b id="sMonth">0</b><span class="small mute">no mês</span></div>
@@ -94,6 +105,17 @@
     </details>
   </section>
 </main>
+
+<div class="qz" id="qz" hidden role="dialog" aria-modal="true" aria-labelledby="qzTit">
+  <div class="in">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h1 id="qzTit" style="font-size:22px">Quiz</h1><button class="btn alt" id="qzFechar" style="min-height:44px;padding:0 14px">Fechar</button></div>
+    <p class="mute small" id="qzSub" style="margin:0"></p>
+    <div id="qzPerg"></div>
+    <p id="qzMsg" class="msg" role="status" style="text-align:center"></p>
+    <button class="btn" id="qzEnviar" style="min-height:54px;font-size:18px">Enviar respostas</button>
+    <div class="ticket" id="qzRes" hidden></div>
+  </div>
+</div>
 
 <div class="cam" id="cam" hidden>
   <div class="view"><video id="video" playsinline muted autoplay></video><div class="frame"><i></i></div></div>
@@ -118,13 +140,14 @@ let hist=[];try{hist=JSON.parse(ls.get('ddg2-hist')||'[]');if(!Array.isArray(his
 const save=()=>ls.set('ddg2-hist',JSON.stringify(hist.slice(0,500)));
 const rot={confirmado:'Confirmado',pendente:'Aguardando internet',recusado:'Recusado'};
 function render(){const ok=hist.filter(h=>h.st!=='recusado'&&h.m===me.m);const now=new Date(),d=dia(now),mo=mes(now),y=ano(now);
-  $('sDay').textContent=fmt(ok.filter(h=>dia(new Date(h.ms))===d).reduce((t,h)=>t+dg(h.a),0));
-  $('sMonth').textContent=fmt(ok.filter(h=>mes(new Date(h.ms))===mo).reduce((t,h)=>t+dg(h.a),0));
-  $('sYear').textContent=fmt(ok.filter(h=>ano(new Date(h.ms))===y).reduce((t,h)=>t+dg(h.a),0));
+  const v=h=>h.deg||dg(h.a);
+  $('sDay').textContent=fmt(ok.filter(h=>dia(new Date(h.ms))===d).reduce((t,h)=>t+v(h),0));
+  $('sMonth').textContent=fmt(ok.filter(h=>mes(new Date(h.ms))===mo).reduce((t,h)=>t+v(h),0));
+  $('sYear').textContent=fmt(ok.filter(h=>ano(new Date(h.ms))===y).reduce((t,h)=>t+v(h),0));
   const l=hist.filter(h=>h.m===me.m).slice(0,30);
-  $('hist').innerHTML=l.length?l.map(h=>{const t=new Date(h.ms);return `<li><span>${esc(br(t).slice(0,5))} · ${esc(hora(t))} · <span class="pill">${esc(h.a)}º andar</span></span><span class="st ${esc(h.st)}">${esc(rot[h.st]||'')}</span></li>`}).join(''):'<li class="mute">Nenhum check-in ainda.</li>'}
+  $('hist').innerHTML=l.length?l.map(h=>{const t=new Date(h.ms);return `<li><span>${esc(br(t).slice(0,5))} · ${esc(hora(t))} · <span class="pill">${h.quiz?'Quiz +'+esc(h.deg):esc(h.a)+'º andar'}</span></span><span class="st ${esc(h.st)}">${esc(rot[h.st]||'')}</span></li>`}).join(''):'<li class="mute">Nenhum check-in ainda.</li>'}
 
-function telas(){const reg=!!(me.m&&me.nome);$('cad').hidden=reg;$('main').hidden=!reg;if(reg){$('hNome').textContent=me.nome.split(' ')[0];$('hMat').textContent='Matrícula '+me.m;render()}}
+function telas(){const reg=!!(me.m&&me.nome);$('cad').hidden=reg;$('main').hidden=!reg;if(reg){$('hNome').textContent=me.nome.split(' ')[0];$('hMat').textContent='Matrícula '+me.m;render();if(uid)verQuiz()}}
 
 /* conexão */
 if(!C.configurado){$('aviso').hidden=false;$('aviso').textContent='O app ainda não foi ligado ao banco de dados. Avise a comissão.';}
@@ -179,7 +202,7 @@ $('foto').addEventListener('change',e=>{const f=e.target.files[0];e.target.value
     URL.revokeObjectURL(url);txt?processar(txt):msg($('msg'),'Não encontrei um QR Code na foto. Tente de novo.',true)};img.src=url});
 
 /* QR da placa: …#p-ANDAR-CODIGO */
-function ler(txt){const m=String(txt||'').match(/p-([1-6])-([0-9a-z]{4,20})/i);return m?{a:+m[1],c:m[2].toLowerCase()}:null}
+function ler(txt){const m=String(txt||'').match(/p-([1-5])-([0-9a-z]{4,20})/i);return m?{a:+m[1],c:m[2].toLowerCase()}:null}
 function ticket(ok,a,t,tit,status){$('ticket').hidden=false;$('ticket').classList.toggle('bad',!ok);$('tkT').textContent=tit;
   $('tkIco').querySelector('circle').setAttribute('fill',ok?'#7DB61C':'#b42318');
   $('tkA').textContent=a+'º';$('tkD').textContent=br(t).slice(0,5);$('tkH').textContent=hora(t);$('tkP').textContent=ok?'+'+dg(a)+' degraus':'';$('tkS').textContent=status||'';
@@ -210,12 +233,48 @@ async function processar(txt){const q=ler(txt);const out=$('msg');
     const item={m:me.m,a:q.a,ms:agora.getTime(),st:'pendente'};hist.unshift(item);save();render();
     ticket(true,q.a,agora,'Check-in registrado!','Enviando…');msg(out,'');
     let feito=false;const t=setTimeout(()=>{if(!feito)$('tkS').textContent='Sem internet agora. O check-in será enviado sozinho quando a conexão voltar.'},4000);
-    b.commit().then(()=>{feito=true;clearTimeout(t);item.st='confirmado';save();render();$('tkS').textContent='Confirmado no sistema.'})
+    b.commit().then(()=>{feito=true;clearTimeout(t);item.st='confirmado';save();render();$('tkS').textContent='Confirmado no sistema.';verQuiz(true)})
      .catch(err=>{feito=true;clearTimeout(t);item.st='recusado';save();render();
        ticket(false,q.a,agora,'Check-in recusado',err&&err.code==='permission-denied'?'Check-in sequencial não permitido, ou a placa é de outro mês. No mesmo andar, aguarde 1 hora entre um check-in e outro.':'Não foi possível registrar. Tente de novo.')});
   }finally{ocupado=false;if(location.hash)try{history.replaceState(null,'',location.pathname)}catch(e){}}
 }
-function fromHash(){if(/p-[1-6]-/i.test(location.hash))processar(location.hash)}
+/* ---------- quiz: aparece depois de um check-in feito com o quiz liberado ---------- */
+let qzAtual=null;
+async function verQuiz(aposCheckin){const box=$('qzCta');
+  if(!C.configurado||!me.m||!uid){box.hidden=true;return}
+  try{const cs=await C.db.doc('config/quiz').get();const cq=cs.exists?cs.data():null;
+    if(!cq||!cq.ativo||!cq.id){box.hidden=true;return}
+    const rs=await C.db.doc('quizRespostas/'+cq.id+'_'+me.m).get();
+    if(rs.exists){box.hidden=true;return}
+    let libera=false;
+    try{const es=await C.db.doc('estado/'+me.m).get();const e=es.exists?es.data():null;libera=!!(e&&e.ultimoTs&&cq.liberadoEm&&e.ultimoTs.toMillis()>=cq.liberadoEm.toMillis())}catch(e){}
+    qzAtual=cq;box.hidden=false;
+    if(libera){box.classList.remove('teaser');box.innerHTML='<b>Quiz liberado! 🎯</b><span>'+esc(cq.titulo||'Quiz')+'</span><span>Acerte todas as perguntas e ganhe <strong>+'+esc(cq.bonus)+' degraus</strong>.</span><button class="btn" id="qzAbrir">Responder quiz</button>';
+      $('qzAbrir').addEventListener('click',abrirQuiz);if(aposCheckin)box.scrollIntoView({behavior:'smooth',block:'center'})}
+    else{box.classList.add('teaser');box.innerHTML='<b>Tem quiz valendo +'+esc(cq.bonus)+' degraus!</b><span class="small mute">Faça um check-in em uma placa para liberar o quiz.</span>'}
+  }catch(e){box.hidden=true}}
+async function abrirQuiz(){if(!qzAtual)return;const out=$('qzMsg');msg(out,'Carregando…');$('qzRes').hidden=true;$('qzEnviar').hidden=false;$('qzEnviar').disabled=false;$('qzPerg').innerHTML='';$('qz').hidden=false;
+  try{const s=await C.db.doc('quizzes/'+qzAtual.id).get();if(!s.exists){msg(out,'Quiz não encontrado.',true);return}
+    const q=s.data();$('qzTit').textContent=q.titulo||'Quiz';$('qzSub').textContent=(q.perguntas||[]).length+' perguntas · acerte todas e ganhe +'+q.bonus+' degraus. Você só pode responder uma vez.';
+    const LET='ABCDE';$('qzPerg').innerHTML=(q.perguntas||[]).map((p,i)=>'<div class="qq"><p>'+(i+1)+'. '+esc(p.p)+'</p>'+(p.ops||[]).map((o,j)=>'<label><input type="radio" name="q'+i+'" value="'+j+'"><span><b>'+LET[j]+'.</b> '+esc(o)+'</span></label>').join('')+'</div>').join('');
+    $('qzPerg').dataset.n=(q.perguntas||[]).length;$('qzPerg').dataset.bonus=q.bonus;msg(out,'')}
+  catch(e){msg(out,'Sem conexão. O quiz precisa de internet.',true)}}
+$('qzFechar').addEventListener('click',()=>{$('qz').hidden=true;verQuiz()});
+$('qzEnviar').addEventListener('click',async()=>{const out=$('qzMsg'),n=+$('qzPerg').dataset.n,bonus=+$('qzPerg').dataset.bonus,resp=[];
+  for(let i=0;i<n;i++){const c=document.querySelector('input[name="q'+i+'"]:checked');if(!c){msg(out,'Responda a pergunta '+(i+1)+'.',true);return}resp.push(+c.value)}
+  $('qzEnviar').disabled=true;msg(out,'Enviando…');
+  const ref=C.db.doc('quizRespostas/'+qzAtual.id+'_'+me.m),base={matricula:me.m,quizId:qzAtual.id,respostas:resp,bonus,ts:firebase.firestore.FieldValue.serverTimestamp()};
+  let acertou=null;
+  try{await ref.set(Object.assign({acertou:true},base));acertou=true}
+  catch(e1){if(e1&&e1.code==='permission-denied'){try{await ref.set(Object.assign({acertou:false},base));acertou=false}catch(e2){}}}
+  if(acertou===null){$('qzEnviar').disabled=false;msg(out,'Não foi possível enviar. Verifique a internet ou se o quiz ainda está liberado.',true);return}
+  msg(out,'');$('qzEnviar').hidden=true;const r=$('qzRes');r.hidden=false;r.classList.toggle('bad',!acertou);
+  r.innerHTML=acertou?'<h2>Parabéns! 🎉</h2><p style="margin:6px 0 0">Você acertou todas as perguntas e ganhou</p><p style="font-size:30px;font-weight:800;color:var(--tq);margin:6px 0 0">+'+esc(bonus)+' degraus</p>'
+    :'<h2>Não foi dessa vez</h2><p style="margin:6px 0 0">Nem todas as respostas estavam certas. Fique de olho: logo tem quiz novo!</p>';
+  if(acertou){hist.unshift({m:me.m,a:0,quiz:true,deg:bonus,ms:Date.now(),st:'confirmado'});save();render()}
+  $('qzCta').hidden=true});
+
+function fromHash(){if(/p-[1-5]-/i.test(location.hash))processar(location.hash)}
 fromHash();addEventListener('hashchange',fromHash);
 
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));

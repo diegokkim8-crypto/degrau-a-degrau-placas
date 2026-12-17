@@ -11,8 +11,9 @@ window.DDG = {
     messagingSenderId: "69359379052",
     appId: "1:69359379052:web:545823ae78da51e3b76e49"
   },
-  // Degraus de cada andar (o 1º andar tem 12; do 2º ao 6º, 10)
-  degraus: { 1: 12, 2: 10, 3: 10, 4: 10, 5: 10, 6: 10 },
+  // Degraus de cada andar (o 1º andar tem 12; do 2º ao 5º, 10)
+  degraus: { 1: 12, 2: 10, 3: 10, 4: 10, 5: 10 },
+  andares: 5,
   minEntreAndaresSeg: 5,     // tempo mínimo entre check-ins em andares diferentes
   intervaloMesmoAndarMin: 60, // intervalo no mesmo andar (o painel pode mudar em Ajustes)
   fuso: "America/Sao_Paulo"

@@ -31,7 +31,33 @@ service cloud.firestore {
     // ---------- configuração ----------
     match /config/acesso  { allow read: if isAdmin(); allow write: if false; }   // lista de e-mails dos administradores (editada no console)
     match /config/codigos { allow read, write: if isAdmin(); }                    // códigos das placas do mês (só o painel vê)
-    match /config/geral   { allow read: if true; allow write: if isAdmin(); }     // horário de expediente
+    match /config/geral   { allow read: if true; allow write: if isAdmin(); }
+    match /config/quiz    { allow read: if true; allow write: if isAdmin(); }   // quiz liberado agora
+
+    // ---------- quiz ----------
+    match /quizzes/{q}      { allow read: if true; allow write: if isAdmin(); }   // perguntas (sem as respostas)
+    match /quizGabarito/{q} { allow read, write: if isAdmin(); }                  // respostas certas: só a comissão vê
+    function respostaQuizOk(r) {
+      let d = request.resource.data;
+      let cq = get(/databases/$(database)/documents/config/quiz).data;
+      return d.keys().hasOnly(['matricula', 'quizId', 'respostas', 'acertou', 'bonus', 'ts'])
+        && d.matricula is string && d.quizId is string
+        && r == d.quizId + '_' + d.matricula
+        && dono(d.matricula)
+        && cq.ativo == true && cq.id == d.quizId
+        && d.ts == request.time
+        && d.respostas is list
+        && d.bonus == get(/databases/$(database)/documents/quizzes/$(d.quizId)).data.bonus
+        && d.acertou == (d.respostas == get(/databases/$(database)/documents/quizGabarito/$(d.quizId)).data.respostas)
+        && exists(/databases/$(database)/documents/estado/$(d.matricula))
+        && get(/databases/$(database)/documents/estado/$(d.matricula)).data.ultimoTs >= cq.liberadoEm;
+    }
+    match /quizRespostas/{r} {
+      allow get: if logado();
+      allow list, delete: if isAdmin();
+      allow update: if false;
+      allow create: if respostaQuizOk(r);   // uma resposta por pessoa, só depois de um check-in feito com o quiz liberado
+    }     // horário de expediente
 
     // ---------- cadastro de matrículas (lista do RH) ----------
     match /colaboradores/{m} {
@@ -67,7 +93,7 @@ service cloud.firestore {
       let d = request.resource.data;
       return d.keys().hasOnly(['ultimoTs', 'ultimoAndar', 'por'])
         && d.ultimoTs == request.time
-        && d.ultimoAndar is int && d.ultimoAndar >= 1 && d.ultimoAndar <= 6
+        && d.ultimoAndar is int && d.ultimoAndar >= 1 && d.ultimoAndar <= 5
         && d.por[chave()] == request.time;
     }
     match /estado/{m} {
@@ -86,7 +112,7 @@ service cloud.firestore {
       let d = request.resource.data;
       return d.keys().hasOnly(['matricula', 'andar', 'degraus', 'ts', 'codigo', 'origem', 'tsCel', 'lancadoPor'])
         && d.matricula is string && d.matricula.size() > 0 && d.matricula.size() <= 12
-        && d.andar is int && d.andar >= 1 && d.andar <= 6
+        && d.andar is int && d.andar >= 1 && d.andar <= 5
         && d.degraus == degrausDo(d.andar)
         && d.ts is timestamp;
     }
