@@ -57,7 +57,7 @@ service cloud.firestore {
       allow list, delete: if isAdmin();
       allow update: if false;
       allow create: if respostaQuizOk(r);   // uma resposta por pessoa, só depois de um check-in feito com o quiz liberado
-    }     // horário de expediente
+    }
 
     // ---------- cadastro de matrículas (lista do RH) ----------
     match /colaboradores/{m} {
