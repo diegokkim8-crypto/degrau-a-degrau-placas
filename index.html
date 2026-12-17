@@ -157,8 +157,8 @@ function telas(){const reg=!!(me.m&&me.nome);$('cad').hidden=reg;$('main').hidde
 if(!C.configurado){$('aviso').hidden=false;$('aviso').textContent='O app ainda não foi ligado ao banco de dados. Avise a comissão.';}
 else{
   firebase.auth().onAuthStateChanged(async u=>{if(!u){const tentar=async()=>{try{await C.comTempo(firebase.auth().signInAnonymously(),12000);$('aviso').hidden=true}catch(e){$('aviso').hidden=false;$('aviso').textContent=C.semRede+' Tentando de novo…';setTimeout(tentar,8000)}};tentar();return}
-    uid=u.uid;telas();
-    if(me.m){try{const v=await C.db.doc('vinculos/'+me.m).get();if(v.exists&&v.data().uid!==uid||(!v.exists&&!v.metadata.fromCache)){const old=me.m;hist=hist.filter(h=>h.m!==old);save();ls.set('ddg2-sub','');ls.set('ddg2-aviso','');try{Object.keys(localStorage).filter(k=>k.startsWith('ddg2-qr-')&&k.endsWith('-'+old)).forEach(k=>localStorage.removeItem(k))}catch(e){}ouvindo=null;me={m:'',nome:''};ls.set('ddg2-mat','');ls.set('ddg2-nome','');telas();msg($('cadMsg'),'Seu cadastro foi resetado pela comissão. Faça o cadastro de novo.',true)}}catch(e){}}
+    uid=u.uid;telas();conferirServidor();
+    if(me.m){try{const v=await C.db.doc('vinculos/'+me.m).get();if(v.exists&&v.data().uid!==uid||(!v.exists&&!v.metadata.fromCache))limparCadastro()}catch(e){}}
     if(pendente&&me.m){const p=pendente;pendente=null;processar(p)}
   });
 }
@@ -228,15 +228,47 @@ function ticket(ok,a,t,tit,status){$('ticket').hidden=false;$('ticket').classLis
 let ocupado=false;
 /* ---------- dados ao vivo (lidos em segundo plano, nunca travam a leitura do QR) ---------- */
 let gCfg={},estLive=null,quizCfg=null,quizResp=false,ouvindo=null,unsubResp=null,quizDoc=null,unsubDoc=null;
-function ouvir(){if(!C.configurado||!uid||!me.m||ouvindo===me.m)return;ouvindo=me.m;
-  C.db.doc('config/geral').onSnapshot(s=>{gCfg=s.exists?s.data():{}},()=>{});
-  C.db.doc('config/pushPublico').onSnapshot(s=>{vapid=s.exists?s.data().publicKey:null;avisoCard();if(vapid&&suportaAviso()&&Notification.permission==='granted')salvarSub().catch(()=>{})},()=>{});
-  C.db.doc('estado/'+me.m).onSnapshot(s=>{estLive=s.exists?s.data({serverTimestamps:'estimate'}):null;verQuiz()},()=>{});
-  C.db.doc('config/quiz').onSnapshot(s=>{const antes=quizCfg&&quizCfg.id;quizCfg=s.exists?s.data():null;if(!quizCfg||quizCfg.id!==antes)quizResp=false;
+/* a comissão removeu ou resetou esta matrícula: o app volta para o cadastro na hora */
+function limparCadastro(){const old=me.m;if(!old)return;
+  pararOuvir();hist=hist.filter(h=>h.m!==old);save();ls.set('ddg2-sub','');ls.set('ddg2-aviso','');
+  try{Object.keys(localStorage).filter(k=>k.startsWith('ddg2-qr-')&&k.endsWith('-'+old)).forEach(k=>localStorage.removeItem(k))}catch(e){}
+  me={m:'',nome:''};ls.set('ddg2-mat','');ls.set('ddg2-nome','');estLive=null;quizCfg=null;quizResp=false;
+  $('ticket').hidden=true;$('qzCta').hidden=true;$('qz').hidden=true;telas();msg($('cadMsg'),'Seu cadastro foi resetado pela comissão. Faça o cadastro de novo.',true)}
+/* a comissão zerou os check-ins: apaga do histórico deste celular o que foi zerado */
+function aplicarZerado(z){if(!z||!z.em||!z.em.toMillis||!me.m)return;const k=z.em.toMillis(),chave='ddg2-zerado-'+me.m;
+  if(k<=(+ls.get(chave)||0))return;
+  const antes=hist.length;hist=hist.filter(h=>!(h.m===me.m&&h.ms<k&&(z.tipo==='tudo'||mes(new Date(h.ms))===z.mes)));
+  try{Object.keys(localStorage).filter(x=>x.startsWith('ddg2-qr-')).forEach(x=>localStorage.removeItem(x))}catch(e){}
+  ls.set(chave,String(k));if(hist.length!==antes){save();render();$('ticket').hidden=true;msg($('msg'),'A comissão zerou os check-ins'+(z.tipo==='tudo'?'.':' do mês.')+' Seu histórico foi atualizado.')}}
+/* conferência direta com o servidor: cadastro removido/resetado e check-ins zerados */
+let conferindo=false;
+async function conferirServidor(){if(conferindo||!C.configurado||!me.m||!uid||!firebase.auth().currentUser)return;conferindo=true;const mv=me.m;
+  try{const t=await firebase.auth().currentUser.getIdToken();
+    const r=await C.comTempo(fetch(C.fsRest+'/vinculos/'+mv,{headers:{Authorization:'Bearer '+t},cache:'no-store'}),10000);
+    if(r.status===404){if(me.m===mv)limparCadastro();return}
+    if(r.ok){const j=await r.json(),u=j.fields&&j.fields.uid&&j.fields.uid.stringValue;if(u&&u!==uid&&me.m===mv){limparCadastro();return}}
+    const g=await C.comTempo(fetch(C.fsRest+'/config/geral',{headers:{Authorization:'Bearer '+t},cache:'no-store'}),10000);
+    if(g.ok){const f=((await g.json()).fields||{}).zerado,z=f&&f.mapValue&&f.mapValue.fields;
+      if(z&&z.em&&z.em.timestampValue){const ms=new Date(z.em.timestampValue).getTime();aplicarZerado({em:{toMillis:()=>ms},tipo:z.tipo&&z.tipo.stringValue,mes:z.mes&&z.mes.stringValue})}}
+  }catch(e){}finally{conferindo=false}}
+setInterval(()=>{if(!document.hidden)conferirServidor()},20000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)conferirServidor()});
+addEventListener('focus',()=>conferirServidor());
+let ouvidos=[];
+function pararOuvir(){ouvidos.forEach(u=>{try{u()}catch(e){}});ouvidos=[];if(unsubResp){unsubResp();unsubResp=null}if(unsubDoc){unsubDoc();unsubDoc=null}ouvindo=null}
+function ouvir(){if(!C.configurado||!uid||!me.m||ouvindo===me.m)return;pararOuvir();ouvindo=me.m;const O=u=>ouvidos.push(u);
+  const mv=me.m,conferir=()=>conferirServidor();
+  O(C.db.doc('vinculos/'+mv).onSnapshot({includeMetadataChanges:true},s=>{if(!s.exists||s.data().uid!==uid)conferir()},()=>conferir()));
+  /* se o celular perder a permissão (matrícula removida), confere o cadastro */
+  O(C.db.doc('estado/'+mv).onSnapshot(()=>{},e=>{if(e&&e.code==='permission-denied')conferir()}));
+  O(C.db.doc('config/geral').onSnapshot(s=>{gCfg=s.exists?s.data({serverTimestamps:'estimate'}):{};if(!s.metadata.hasPendingWrites)aplicarZerado(gCfg.zerado)},()=>{}));
+  O(C.db.doc('config/pushPublico').onSnapshot(s=>{vapid=s.exists?s.data().publicKey:null;avisoCard();if(vapid&&suportaAviso()&&Notification.permission==='granted')salvarSub().catch(()=>{})},()=>{}));
+  O(C.db.doc('estado/'+me.m).onSnapshot(s=>{estLive=s.exists?s.data({serverTimestamps:'estimate'}):null;verQuiz()},()=>{}));
+  O(C.db.doc('config/quiz').onSnapshot(s=>{const antes=quizCfg&&quizCfg.id;quizCfg=s.exists?s.data():null;if(!quizCfg||quizCfg.id!==antes)quizResp=false;
     if(unsubResp){unsubResp();unsubResp=null}if(unsubDoc){unsubDoc();unsubDoc=null}quizDoc=null;
     if(quizCfg&&quizCfg.ativo&&quizCfg.id)unsubDoc=C.db.doc('quizzes/'+quizCfg.id).onSnapshot(d=>{quizDoc=d.exists?d.data():null},()=>{});
     if(quizCfg&&quizCfg.id)unsubResp=C.db.doc('quizRespostas/'+quizCfg.id+'_'+me.m).onSnapshot(r=>{quizResp=r.exists||!!ls.get('ddg2-qr-'+quizCfg.id+'-'+me.m);verQuiz()},()=>{});
-    verQuiz()},()=>{});}
+    verQuiz()},()=>{}));}
 /* último check-in de cada andar: o que o servidor já confirmou + o que este celular registrou */
 function ultimos(){const por={};let ult=0;
   if(estLive&&estLive.ultimoTs){ult=estLive.ultimoTs.toMillis();Object.entries(estLive.por||{}).forEach(([k,v])=>{if(v&&v.toMillis)por[k]=v.toMillis()})}

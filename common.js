@@ -18,6 +18,8 @@
   // espera no máximo ms; se a rede travar, devolve erro 'tempo' em vez de ficar parado
   C.comTempo = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no({ code: 'tempo' }), ms))]);
   C.semRede = 'Sem conexão com o sistema nesta rede. Se estiver no Wi-Fi da empresa, tente pelo 4G/5G e avise a comissão.';
+  // endereço direto do banco (usado para conferências rápidas, sem depender da conexão ao vivo)
+  C.fsRest = 'https://firestore.googleapis.com/v1/projects/' + ((C.firebase && C.firebase.projectId) || '') + '/databases/(default)/documents';
   Object.assign(C, {
     esc: s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])),
     dia: d => { const p = partes(d); return p.year + "-" + p.month + "-" + p.day; },

@@ -467,7 +467,7 @@ $('qzEncerrar').addEventListener('click',async()=>{const b=$('qzEncerrar');if(b.
 /* ajustes */
 $('hSave').addEventListener('click',async()=>{const ini=+$('hIni').value,fim=+$('hFim').value,im=Math.round(+$('iMin').value);if(!(ini>=0&&fim<=24&&fim>ini))return msg($('hMsg'),'Confira os horários.',true);
   if(!(im>=1&&im<=1440))return msg($('hMsg'),'O intervalo precisa ser de 1 a 1440 minutos.',true);
-  try{await db.doc('config/geral').set({horario:{ativo:$('hAtivo').checked,ini,fim},intervaloMin:im});msg($('hMsg'),'Ajustes salvos.')}catch(e){msg($('hMsg'),'Não foi possível salvar.',true)}});
+  try{await db.doc('config/geral').set({horario:{ativo:$('hAtivo').checked,ini,fim},intervaloMin:im},{merge:true});msg($('hMsg'),'Ajustes salvos.')}catch(e){msg($('hMsg'),'Não foi possível salvar.',true)}});
 
 /* zerar */
 $('zGo').addEventListener('click',async()=>{const out=$('zMsg');if($('zTxt').value.trim().toUpperCase()!=='ZERAR')return msg(out,'Digite ZERAR para confirmar.',true);
@@ -477,6 +477,7 @@ $('zGo').addEventListener('click',async()=>{const out=$('zMsg');if($('zTxt').val
     const qa=respQ.filter(r=>opt==='tudo'||r.mes===mo).map(r=>r.quizId+'_'+r.matricula);
     for(let i=0;i<qa.length;i+=400){const b=db.batch();qa.slice(i,i+400).forEach(id=>b.delete(db.doc('quizRespostas/'+id)));await b.commit()}
     if(opt==='tudo'){const es=await db.collection('estado').get();for(let i=0;i<es.docs.length;i+=400){const b=db.batch();es.docs.slice(i,i+400).forEach(d=>b.delete(d.ref));await b.commit()}}
+    try{await db.doc('config/geral').set({zerado:{em:firebase.firestore.FieldValue.serverTimestamp(),tipo:opt==='tudo'?'tudo':'mes',mes:mo}},{merge:true})}catch(e){}
     msg($('note'),alvo.length+' check-ins apagados'+(qa.length?' e '+qa.length+' respostas de quiz':'')+'.');location.hash='#painel'}
   catch(e){msg(out,'Não foi possível apagar tudo. Tente de novo.',true)}finally{$('zGo').disabled=false}});
 }
