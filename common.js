@@ -5,7 +5,7 @@
   if (C.configurado) {
     firebase.initializeApp(C.firebase);
     C.db = firebase.firestore();
-    try { C.db.enablePersistence({ synchronizeTabs: true }).catch(() => {}); } catch (e) {}
+    try { C.db.enablePersistence().catch(() => {}); } catch (e) {}
   }
   const partes = d => {
     const p = {};

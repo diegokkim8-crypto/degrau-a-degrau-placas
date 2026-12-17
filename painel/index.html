@@ -12,6 +12,7 @@
 .nav a{padding:10px 16px;border-radius:999px;text-decoration:none;color:var(--ink);font-weight:600;border:1px solid var(--line);background:var(--card);min-height:44px;display:inline-flex;align-items:center}
 .nav a.on{background:var(--deep);color:#fff;border-color:var(--deep)}
 .nav .sp{flex:1}
+.ib{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:40px;padding:0 10px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--err);font:inherit;font-size:14px;font-weight:700;cursor:pointer;vertical-align:middle}.ib.sure{background:var(--err);color:#fff;border-color:var(--err)}
 .trash{display:inline-grid;place-items:center;width:44px;height:44px;color:var(--err);border-radius:12px}
 .ph{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:16px}
 .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -160,7 +161,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
         </div>
       </section>
     </div>
-    <section class="card" style="margin-top:18px"><h2 class="h3">Colaboradores e celulares</h2><p class="mute small" style="margin:-6px 0 8px">Cada matrícula fica ligada a um celular. Para quem trocou de celular, toque em Liberar troca.</p>
+    <section class="card" style="margin-top:18px"><h2 class="h3">Colaboradores e celulares</h2><p class="mute small" style="margin:-6px 0 8px">Cada matrícula fica ligada a um celular. Resetar celular: a pessoa pode se cadastrar de novo (celular novo ou teste), sem perder os pontos. Lixeira: apaga a pessoa e tudo dela (cadastro, celular, check-ins e quiz).</p>
       <div class="scroll"><table class="stack"><thead><tr><th>Nome</th><th>Matrícula</th><th>App</th><th></th></tr></thead><tbody id="cRows"></tbody></table></div></section>
   </section>
 
@@ -307,7 +308,7 @@ function render(){const mo=$('pMonth').value,y=+mo.slice(0,4),hoje=dia(new Date(
     .filter(r=>!q||r.k.toLowerCase().includes(q)||r.n.toLowerCase().includes(q)).sort((a,b)=>b.m-a.m||b.yd-a.yd||a.n.localeCompare(b.n));
   $('rPeople').innerHTML=lin.length?lin.map(r=>`<tr><td><strong>${esc(r.n||'—')}</strong></td><td>${esc(r.k)}</td><td class="n">${fmt(r.h)}</td><td class="n">${fmt(r.m)}</td><td class="n">${fmt(r.y)}</td><td class="n"><strong>${fmt(r.yd)}</strong></td><td>${esc(r.last)}</td><td><span class="tag ${r.app?'on':'off'}">${r.app?'Cadastrado':'Sem cadastro'}</span></td></tr>`).join(''):'<tr><td colspan="8" class="mute">Nenhum colaborador.</td></tr>';
   const cm=[...new Set([...Object.keys(colab),...Object.keys(vinc)])].sort((a,b)=>(nome(a)||a).localeCompare(nome(b)||b));
-  $('cRows').innerHTML=cm.length?cm.map(k=>`<tr><td><strong>${esc(nome(k)||'—')}</strong></td><td>${esc(k)}</td><td><span class="tag ${vinc[k]?'on':'off'}">${vinc[k]?'Celular ligado':'Sem cadastro no app'}</span></td><td>${vinc[k]?`<button class="btn alt" data-lib="${esc(k)}" style="min-height:40px;padding:0 12px">Liberar troca</button>`:''}</td></tr>`).join(''):'<tr><td colspan="4" class="mute">Nenhum colaborador cadastrado.</td></tr>';
+  $('cRows').innerHTML=cm.length?cm.map(k=>`<tr><td><strong>${esc(nome(k)||'—')}</strong></td><td>${esc(k)}</td><td><span class="tag ${vinc[k]?'on':'off'}">${vinc[k]?'Celular ligado':'Sem cadastro no app'}</span></td><td style="white-space:nowrap">${vinc[k]?`<button class="btn alt" data-lib="${esc(k)}" style="min-height:40px;padding:0 12px">${libConf===k?'Toque de novo para resetar':'Resetar celular'}</button> `:''}<button class="ib${delConf===k?' sure':''}" data-del="${esc(k)}" aria-label="Remover ${esc(nome(k)||k)}" title="Remover do cadastro">${TRASH}${delConf===k?' Remover tudo?':''}</button></td></tr>`).join(''):'<tr><td colspan="4" class="mute">Nenhum colaborador cadastrado.</td></tr>';
   if($('v-checkins').classList.contains('on'))lRender()}
 $('pMonth').addEventListener('change',render);$('pSearch').addEventListener('input',render);
 
@@ -349,14 +350,27 @@ $('cSave').addEventListener('click',async()=>{const out=$('cMsg');
   const items=$('cList').value.split('\n').map(l=>l.split(/[;,\t]/)).map(([m,...n])=>[clean(m),n.join(' ').trim().slice(0,80)]).filter(([m])=>m);
   if(!items.length)return msg(out,'Nenhuma linha válida.',true);msg(out,'Salvando…');
   try{for(let i=0;i<items.length;i+=400){const b=db.batch();items.slice(i,i+400).forEach(([m,n])=>b.set(db.doc('colaboradores/'+m),{nome:n}));await b.commit()}msg(out,items.length+' matrículas salvas.');$('cList').value=''}catch(e){msg(out,'Não foi possível salvar.',true)}});
-$('cRows').addEventListener('click',async e=>{const b=e.target.closest('[data-lib]');if(!b)return;const m=b.dataset.lib,v=vinc[m];if(!v)return;
-  if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='Toque de novo para confirmar';return}
-  try{const bt=db.batch();bt.delete(db.doc('vinculos/'+m));if(v.uid)bt.delete(db.doc('dispositivos/'+v.uid));await bt.commit();msg($('note'),'Troca liberada para a matrícula '+m+'. A pessoa já pode se cadastrar no celular novo.')}catch(err){msg($('note'),'Não foi possível liberar.',true)}});
+$('cRows').addEventListener('click',async e=>{const d=e.target.closest('[data-del]');
+  if(d){const m=d.dataset.del;if(delConf!==m){delConf=m;libConf=null;render();return}delConf=null;render();
+    try{const v=vinc[m],refs=[db.doc('colaboradores/'+m),db.doc('vinculos/'+m),db.doc('estado/'+m),
+        ...all.filter(c=>c.matricula===m&&c.id).map(c=>db.doc('checkins/'+c.id)),
+        ...respQ.filter(r=>r.matricula===m).map(r=>db.doc('quizRespostas/'+r.quizId+'_'+m))];
+      if(v&&v.uid)refs.push(db.doc('dispositivos/'+v.uid));
+      await apagar(refs);msg($('note'),'Matrícula '+m+' removida: cadastro, celular, check-ins e quiz apagados.')}
+    catch(err){msg($('note'),'Não foi possível remover a matrícula '+m+'.',true)}return}
+  const b=e.target.closest('[data-lib]');if(!b)return;const m=b.dataset.lib,v=vinc[m];if(!v)return;
+  if(libConf!==m){libConf=m;delConf=null;render();return}libConf=null;
+  try{const bt=db.batch();bt.delete(db.doc('vinculos/'+m));if(v.uid)bt.delete(db.doc('dispositivos/'+v.uid));await bt.commit();msg($('note'),'Celular resetado para a matrícula '+m+'. A pessoa já pode se cadastrar de novo.')}catch(err){msg($('note'),'Não foi possível liberar.',true)}});
 $('mDia').value=dia(new Date());$('mHora').value=hora(new Date());
 $('mSave').addEventListener('click',async()=>{const out=$('mMsg'),m=clean($('mMat').value),a=+$('mAndar').value;
   if(!m)return msg(out,'Digite a matrícula.',true);if(!colab[m])return msg(out,'Matrícula não cadastrada.',true);
   const t=new Date($('mDia').value+'T'+($('mHora').value||'12:00')+':00-03:00');if(isNaN(t))return msg(out,'Data ou hora inválida.',true);
   try{await db.collection('checkins').add({matricula:m,andar:a,degraus:dg(a),ts:firebase.firestore.Timestamp.fromDate(t),codigo:'manual',origem:'manual',lancadoPor:firebase.auth().currentUser.email});msg(out,'Check-in lançado para '+nome(m)+'.');$('mMat').value=''}catch(e){msg(out,'Não foi possível lançar.',true)}});
+
+/* apaga muitos documentos em lotes */
+async function apagar(refs){for(let i=0;i<refs.length;i+=400){const b=db.batch();refs.slice(i,i+400).forEach(r=>b.delete(r));await b.commit()}}
+const TRASH='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg>';
+let delConf=null,libConf=null,qDelConf=null;
 
 /* quiz */
 $('qzTexto').value='Quiz 01 – Educação Financeira e Voluntariado\n\n1. Qual é a principal finalidade de um planejamento financeiro pessoal?\nA. Utilizar toda a renda mensal para quitar despesas imediatas.\nB. Aumentar o consumo conforme a disponibilidade de crédito.\nC. Controlar receitas e despesas, estabelecer prioridades e alcançar objetivos.\nD. Eliminar todos os gastos com lazer e entretenimento.\nResposta correta: C\n\n2. Uma pessoa deseja começar a construir uma reserva financeira. Qual atitude é mais adequada?\nA. Utilizar o limite do cartão de crédito para formar a reserva.\nB. Esperar receber um valor elevado para começar a guardar.\nC. Guardar somente o dinheiro que eventualmente sobrar, sem planejamento.\nD. Guardar regularmente uma parte da renda, conforme suas possibilidades.\nResposta correta: D\n\n3. O que caracteriza o consumo consciente?\nA. Aproveitar todas as promoções disponíveis para economizar.\nB. Priorizar compras parceladas para preservar o dinheiro disponível.\nC. Comprar produtos de menor preço, independentemente da necessidade.\nD. Avaliar necessidade, orçamento, qualidade e impactos da compra antes de decidir.\nResposta correta: D\n\n4. Qual alternativa apresenta uma atitude de voluntariado?\nA. Realizar uma atividade comunitária exclusivamente em troca de remuneração.\nB. Executar atividades obrigatórias do próprio cargo profissional.\nC. Dedicar tempo e habilidades, de forma livre e não remunerada, para contribuir com uma causa.\nD. Participar de uma ação somente quando houver premiação individual.\nResposta correta: C\n\n5. Qual dos princípios do cooperativismo está diretamente relacionado à união de esforços para alcançar objetivos comuns?\nA. Adesão livre e voluntária.\nB. Autonomia e independência.\nC. Cooperação entre cooperativas.\nD. Gestão democrática.\nResposta correta: C';
@@ -387,10 +401,15 @@ function qzRender(){const ids=Object.keys(quizzes).sort((a,b)=>(quizzes[b].criad
   $('qzAtivo').textContent=ativo&&quizzes[ativo]?quizzes[ativo].titulo+' · vale +'+quizzes[ativo].bonus+' degraus · liberado em '+(cfgQuiz.liberadoEm?br(cfgQuiz.liberadoEm.toDate())+' '+hora(cfgQuiz.liberadoEm.toDate()):'agora'):'Nenhum quiz liberado.';
   $('qzEncerrar').hidden=!ativo;$('qzAtivoBox').style.borderColor=ativo?'var(--gr)':'var(--line)';
   $('qzRows').innerHTML=ids.length?ids.map(id=>{const q=quizzes[id],rs=respQ.filter(r=>r.quizId===id),ok=rs.filter(r=>r.acertou).length,on=id===ativo;
-    return '<tr><td><strong>'+esc(q.titulo)+'</strong>'+(on?' <span class="tag on">Liberado</span>':'')+'</td><td class="n">'+fmt(q.n||0)+'</td><td class="n">+'+fmt(q.bonus)+'</td><td class="n">'+fmt(rs.length)+'</td><td class="n">'+fmt(ok)+'</td><td style="white-space:nowrap">'+(on?'':'<button class="btn" data-lib-q="'+esc(id)+'" style="min-height:40px;padding:0 12px">'+(qzConf===id?'Toque de novo para liberar':'Liberar')+'</button> ')+'<button class="btn alt" data-res-q="'+esc(id)+'" style="min-height:40px;padding:0 12px">Resultados</button></td></tr>'}).join(''):'<tr><td colspan="6" class="mute">Nenhum quiz salvo.</td></tr>';
+    return '<tr><td><strong>'+esc(q.titulo)+'</strong>'+(on?' <span class="tag on">Liberado</span>':'')+'</td><td class="n">'+fmt(q.n||0)+'</td><td class="n">+'+fmt(q.bonus)+'</td><td class="n">'+fmt(rs.length)+'</td><td class="n">'+fmt(ok)+'</td><td style="white-space:nowrap">'+(on?'':'<button class="btn" data-lib-q="'+esc(id)+'" style="min-height:40px;padding:0 12px">'+(qzConf===id?'Toque de novo para liberar':'Liberar')+'</button> ')+'<button class="btn alt" data-res-q="'+esc(id)+'" style="min-height:40px;padding:0 12px">Resultados</button> <button class="ib'+(qDelConf===id?' sure':'')+'" data-del-q="'+esc(id)+'" aria-label="Remover quiz" title="Remover quiz">'+TRASH+(qDelConf===id?' Remover?':'')+'</button></td></tr>'}).join(''):'<tr><td colspan="6" class="mute">Nenhum quiz salvo.</td></tr>';
   if(qzSel&&quizzes[qzSel]){const rs=respQ.filter(r=>r.quizId===qzSel).sort((a,b)=>b.ms-a.ms);$('qzResBox').hidden=false;$('qzResTit').textContent='Resultados · '+quizzes[qzSel].titulo;
     $('qzResRows').innerHTML=rs.length?rs.map(r=>'<tr><td><strong>'+esc(nome(r.matricula)||'—')+'</strong></td><td>'+esc(r.matricula)+'</td><td>'+esc(r.br+' '+r.hora)+'</td><td><span class="tag '+(r.acertou?'on':'off')+'">'+(r.acertou?'Acertou tudo · +'+r.bonus:'Não acertou tudo')+'</span></td></tr>').join(''):'<tr><td colspan="4" class="mute">Ninguém respondeu ainda.</td></tr>'}}
-$('qzRows').addEventListener('click',async e=>{const l=e.target.closest('[data-lib-q]'),r=e.target.closest('[data-res-q]');
+$('qzRows').addEventListener('click',async e=>{const l=e.target.closest('[data-lib-q]'),r=e.target.closest('[data-res-q]'),d=e.target.closest('[data-del-q]');
+  if(d){const id=d.dataset.delQ;if(qDelConf!==id){qDelConf=id;qzRender();return}qDelConf=null;
+    try{const refs=[db.doc('quizzes/'+id),db.doc('quizGabarito/'+id),...respQ.filter(x=>x.quizId===id).map(x=>db.doc('quizRespostas/'+id+'_'+x.matricula))];
+      if(cfgQuiz&&cfgQuiz.id===id&&cfgQuiz.ativo)await db.doc('config/quiz').update({ativo:false});
+      await apagar(refs);if(qzSel===id){qzSel=null;$('qzResBox').hidden=true}msg($('note'),'Quiz removido, com as respostas e os pontos extras dele.')}
+    catch(err){msg($('note'),'Não foi possível remover o quiz.',true)}return}
   if(r){qzSel=r.dataset.resQ;qzRender();$('qzResBox').scrollIntoView({behavior:'smooth',block:'start'});return}
   if(!l)return;const id=l.dataset.libQ;if(qzConf!==id){qzConf=id;qzRender();return}qzConf=null;
   try{await db.doc('config/quiz').set({id,ativo:true,titulo:quizzes[id].titulo,bonus:quizzes[id].bonus,liberadoEm:firebase.firestore.FieldValue.serverTimestamp()});msg($('note'),'Quiz liberado! Ele aparece para cada colaborador depois do próximo check-in.')}catch(err){msg($('note'),'Não foi possível liberar o quiz.',true)}});
