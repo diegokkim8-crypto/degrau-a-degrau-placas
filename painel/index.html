@@ -171,7 +171,8 @@ td.n,th.n{text-align:right;white-space:nowrap}
     <section class="card" id="qzAtivoBox" style="margin-bottom:18px;border:2px solid var(--line)">
       <h2 class="h3">Quiz liberado agora</h2>
       <p id="qzAtivo" style="margin:0 0 10px">Nenhum quiz liberado.</p>
-      <button class="btn red" id="qzEncerrar" hidden>Encerrar quiz</button>
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="qzZap" hidden>Avisar no WhatsApp</button><button class="btn red" id="qzEncerrar" hidden>Encerrar quiz</button></div>
+      <div id="qzPend" hidden style="margin-top:14px"></div>
     </section>
     <section class="card" style="margin-bottom:18px">
       <h2 class="h3">Quizzes salvos</h2>
@@ -267,7 +268,7 @@ else firebase.auth().onAuthStateChanged(async u=>{unsubs.forEach(f=>f());unsubs=
   unsubs.push(db.doc('config/geral').onSnapshot(s=>{const d=s.exists?s.data():{},h=d.horario;if(h){$('hAtivo').checked=!!h.ativo;$('hIni').value=h.ini;$('hFim').value=h.fim}$('iMin').value=d.intervaloMin||60},()=>{}));
   unsubs.push(db.doc('config/codigos').onSnapshot(s=>{codigos=s.exists?s.data():null;qRender()},()=>{}));
   unsubs.push(db.collection('colaboradores').onSnapshot(s=>{colab={};s.docs.forEach(x=>{colab[x.id]=x.data().nome||''});render()},()=>{}));
-  unsubs.push(db.collection('vinculos').onSnapshot(s=>{vinc={};s.docs.forEach(x=>{vinc[x.id]=x.data()});render()},()=>{}));
+  unsubs.push(db.collection('vinculos').onSnapshot(s=>{vinc={};s.docs.forEach(x=>{vinc[x.id]=x.data()});render();qzRender()},()=>{}));
   unsubs.push(db.doc('config/quiz').onSnapshot(s=>{cfgQuiz=s.exists?s.data():null;qzRender()},()=>{}));
   unsubs.push(db.collection('quizzes').onSnapshot(s=>{quizzes={};s.docs.forEach(x=>{const d=x.data();quizzes[x.id]=Object.assign({},d,{criadoMs:d.criadoEm?d.criadoEm.toMillis():Date.now()})});qzRender()},()=>{}));
   unsubs.push(db.collection('quizRespostas').onSnapshot(s=>{respQ=s.docs.map(x=>{const d=x.data();if(!d.ts)return null;const t=d.ts.toDate();return {matricula:d.matricula,quizId:d.quizId,acertou:!!d.acertou,bonus:d.bonus||0,respostas:Array.isArray(d.respostas)?d.respostas:[],ms:t.getTime(),dia:dia(t),mes:mes(t),ano:ano(t),hora:hora(t),br:br(t)}}).filter(Boolean);
@@ -428,7 +429,10 @@ $('qzSalvar').addEventListener('click',async()=>{const r=parseQuiz($('qzTexto').
 function qzRender(){const ids=Object.keys(quizzes).sort((a,b)=>(quizzes[b].criadoMs||0)-(quizzes[a].criadoMs||0));
   const ativo=cfgQuiz&&cfgQuiz.ativo?cfgQuiz.id:null;
   $('qzAtivo').textContent=ativo&&quizzes[ativo]?quizzes[ativo].titulo+' · vale +'+quizzes[ativo].bonus+' degraus · liberado em '+(cfgQuiz.liberadoEm?br(cfgQuiz.liberadoEm.toDate())+' '+hora(cfgQuiz.liberadoEm.toDate()):'agora'):'Nenhum quiz liberado.';
-  $('qzEncerrar').hidden=!ativo;$('qzAtivoBox').style.borderColor=ativo?'var(--gr)':'var(--line)';
+  $('qzEncerrar').hidden=!ativo;$('qzZap').hidden=!ativo;
+  if(ativo){const resp=new Set(respQ.filter(r=>r.quizId===ativo).map(r=>r.matricula)),cad=Object.keys(vinc),pend=cad.filter(k=>!resp.has(k)).sort((a,b)=>(nome(a)||'').localeCompare(nome(b)||''));
+    $('qzPend').hidden=false;$('qzPend').innerHTML='<p style="margin:0 0 6px"><b>'+fmt(resp.size)+'</b> responderam · <b>'+fmt(pend.length)+'</b> com o app ainda não responderam</p>'+(pend.length?'<details><summary style="cursor:pointer;min-height:40px">Ver quem ainda não respondeu</summary><p class="small" style="margin:6px 0 0">'+pend.map(k=>esc(nome(k)||k)).join(' · ')+'</p></details>':'')}
+  else $('qzPend').hidden=true;$('qzAtivoBox').style.borderColor=ativo?'var(--gr)':'var(--line)';
   $('qzRows').innerHTML=ids.length?ids.map(id=>{const q=quizzes[id],rs=respQ.filter(r=>r.quizId===id),ok=rs.filter(r=>r.acertou).length,on=id===ativo;
     return '<tr><td><strong>'+esc(q.titulo)+'</strong>'+(on?' <span class="tag on">Liberado</span>':'')+'</td><td class="n">'+fmt(q.n||0)+'</td><td class="n">+'+fmt(q.bonus)+'</td><td class="n">'+fmt(rs.length)+'</td><td class="n">'+fmt(ok)+'</td><td style="white-space:nowrap">'+(on?'':'<button class="btn" data-lib-q="'+esc(id)+'" style="min-height:40px;padding:0 12px">'+(qzConf===id?'Toque de novo para liberar':'Liberar')+'</button> ')+'<button class="btn alt" data-res-q="'+esc(id)+'" style="min-height:40px;padding:0 12px">Resultados</button> <button class="ib dl" data-xl-q="'+esc(id)+'" aria-label="Baixar planilha do quiz" title="Baixar planilha do quiz">'+DLICO+'</button> <button class="ib'+(qDelConf===id?' sure':'')+'" data-del-q="'+esc(id)+'" aria-label="Remover quiz" title="Remover quiz">'+TRASH+(qDelConf===id?' Remover?':'')+'</button></td></tr>'}).join(''):'<tr><td colspan="6" class="mute">Nenhum quiz salvo.</td></tr>';
   if(qzSel&&quizzes[qzSel]){const rs=respQ.filter(r=>r.quizId===qzSel).sort((a,b)=>b.ms-a.ms);$('qzResBox').hidden=false;$('qzResTit').textContent='Resultados · '+quizzes[qzSel].titulo;
@@ -443,6 +447,9 @@ $('qzRows').addEventListener('click',async e=>{const l=e.target.closest('[data-l
   if(r){qzSel=r.dataset.resQ;qzRender();$('qzResBox').scrollIntoView({behavior:'smooth',block:'start'});return}
   if(!l)return;const id=l.dataset.libQ;if(qzConf!==id){qzConf=id;qzRender();return}qzConf=null;
   try{await db.doc('config/quiz').set({id,ativo:true,titulo:quizzes[id].titulo,bonus:quizzes[id].bonus,liberadoEm:firebase.firestore.FieldValue.serverTimestamp()});msg($('note'),'Quiz liberado! Ele aparece para cada colaborador depois do próximo check-in.')}catch(err){msg($('note'),'Não foi possível liberar o quiz.',true)}});
+$('qzZap').addEventListener('click',()=>{const q=cfgQuiz&&quizzes[cfgQuiz.id];if(!q)return;
+  const t='🎯 *Quiz no ar no Desafio Degrau a Degrau!*\n\n'+q.titulo+'\n\nSuba a escada, faça o check-in em uma placa e responda o quiz no app. Acertando tudo, você ganha *+'+q.bonus+' degraus*. Cada pessoa responde uma vez só.\n\nApp: '+APP;
+  window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank')});
 $('qzEncerrar').addEventListener('click',async()=>{const b=$('qzEncerrar');if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='Toque de novo para encerrar';return}
   b.dataset.ok='';b.textContent='Encerrar quiz';try{await db.doc('config/quiz').update({ativo:false});msg($('note'),'Quiz encerrado.')}catch(err){msg($('note'),'Não foi possível encerrar.',true)}});
 
