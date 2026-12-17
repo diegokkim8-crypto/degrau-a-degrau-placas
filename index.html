@@ -151,7 +151,7 @@ function render(){const ok=hist.filter(h=>h.st!=='recusado'&&h.m===me.m);const n
   const l=hist.filter(h=>h.m===me.m).slice(0,30);
   $('hist').innerHTML=l.length?l.map(h=>{const t=new Date(h.ms);return `<li><span>${esc(br(t).slice(0,5))} · ${esc(hora(t))} · <span class="pill">${h.quiz?'Quiz +'+esc(h.deg):esc(h.a)+'º andar'}</span></span><span class="st ${esc(h.st)}">${esc(rot[h.st]||'')}</span></li>`}).join(''):'<li class="mute">Nenhum check-in ainda.</li>'}
 
-function telas(){const reg=!!(me.m&&me.nome);$('cad').hidden=reg;$('main').hidden=!reg;if(reg){$('hNome').textContent=me.nome.split(' ')[0];$('hMat').textContent='Matrícula '+me.m;render();avisoCard();if(uid){ouvir();verQuiz()}}}
+function telas(){const reg=!!(me.m&&me.nome);$('cad').hidden=reg;$('main').hidden=!reg;if(reg){$('hNome').textContent=me.nome.split(' ')[0];$('hMat').textContent='Matrícula '+me.m;render();try{avisoCard()}catch(e){}if(uid){ouvir();verQuiz()}}}
 
 /* conexão */
 if(!C.configurado){$('aviso').hidden=false;$('aviso').textContent='O app ainda não foi ligado ao banco de dados. Avise a comissão.';}
@@ -162,7 +162,6 @@ else{
     if(pendente&&me.m){const p=pendente;pendente=null;processar(p)}
   });
 }
-telas();
 
 /* cadastro */
 let achado=null;
@@ -247,6 +246,12 @@ async function conferirServidor(){if(conferindo||!C.configurado||!me.m||!uid||!f
     const r=await C.comTempo(fetch(C.fsRest+'/vinculos/'+mv,{headers:{Authorization:'Bearer '+t},cache:'no-store'}),10000);
     if(r.status===404){if(me.m===mv)limparCadastro();return}
     if(r.ok){const j=await r.json(),u=j.fields&&j.fields.uid&&j.fields.uid.stringValue;if(u&&u!==uid&&me.m===mv){limparCadastro();return}}
+    /* sem registro no servidor e com check-ins confirmados no celular: tudo foi zerado pela comissão */
+    const e=await C.comTempo(fetch(C.fsRest+'/estado/'+mv,{headers:{Authorization:'Bearer '+t},cache:'no-store'}),10000);
+    if(e.status===404&&me.m===mv){const lim=Date.now()-120000,antes=hist.length;
+      hist=hist.filter(h=>!(h.m===mv&&h.st!=='pendente'&&h.ms<lim));
+      if(hist.length!==antes){try{Object.keys(localStorage).filter(x=>x.startsWith('ddg2-qr-')).forEach(x=>localStorage.removeItem(x))}catch(x){}
+        save();render();$('ticket').hidden=true;msg($('msg'),'A comissão zerou os check-ins. Seu histórico foi atualizado.')}}
     const g=await C.comTempo(fetch(C.fsRest+'/config/geral',{headers:{Authorization:'Bearer '+t},cache:'no-store'}),10000);
     if(g.ok){const f=((await g.json()).fields||{}).zerado,z=f&&f.mapValue&&f.mapValue.fields;
       if(z&&z.em&&z.em.timestampValue){const ms=new Date(z.em.timestampValue).getTime();aplicarZerado({em:{toMillis:()=>ms},tipo:z.tipo&&z.tipo.stringValue,mes:z.mes&&z.mes.stringValue})}}
@@ -372,6 +377,8 @@ $('qzEnviar').addEventListener('click',async()=>{const out=$('qzMsg'),n=+$('qzPe
   $('qzCta').hidden=true});
 
 function fromHash(){if(/p-[1-5]-/i.test(location.hash))processar(location.hash)}
+/* mostra a tela certa só depois de tudo carregado */
+telas();
 fromHash();addEventListener('hashchange',fromHash);
 
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
