@@ -448,7 +448,7 @@ $('qzRows').addEventListener('click',async e=>{const l=e.target.closest('[data-l
   if(!l)return;const id=l.dataset.libQ;if(qzConf!==id){qzConf=id;qzRender();return}qzConf=null;
   try{await db.doc('config/quiz').set({id,ativo:true,titulo:quizzes[id].titulo,bonus:quizzes[id].bonus,liberadoEm:firebase.firestore.FieldValue.serverTimestamp()});msg($('note'),'Quiz liberado! Ele aparece para cada colaborador depois do próximo check-in.')}catch(err){msg($('note'),'Não foi possível liberar o quiz.',true)}});
 $('qzZap').addEventListener('click',()=>{const q=cfgQuiz&&quizzes[cfgQuiz.id];if(!q)return;
-  const t='🎯 *Quiz no ar no Desafio Degrau a Degrau!*\n\n'+q.titulo+'\n\nSuba a escada, faça o check-in em uma placa e responda o quiz no app. Acertando tudo, você ganha *+'+q.bonus+' degraus*. Cada pessoa responde uma vez só.\n\nApp: '+APP;
+  const t='🎯 *Quiz no ar no Desafio Degrau a Degrau!*\n\n'+q.titulo+'\n\nVocê tem um quiz para responder! Ele abre no app *depois que você fizer o check-in* em uma placa da escada. Acertando tudo, você ganha *+'+q.bonus+' degraus*.\n\nCada pessoa responde uma vez só.\n\nApp: '+APP;
   window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank')});
 $('qzEncerrar').addEventListener('click',async()=>{const b=$('qzEncerrar');if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='Toque de novo para encerrar';return}
   b.dataset.ok='';b.textContent='Encerrar quiz';try{await db.doc('config/quiz').update({ativo:false});msg($('note'),'Quiz encerrado.')}catch(err){msg($('note'),'Não foi possível encerrar.',true)}});
