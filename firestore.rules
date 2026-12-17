@@ -48,7 +48,7 @@ service cloud.firestore {
         && request.resource.data.sub is string && request.resource.data.sub.size() < 4000
         && request.resource.data.ts == request.time
         && dono(request.resource.data.matricula);
-    }   // quiz liberado agora
+    }
 
     // ---------- quiz ----------
     match /quizzes/{q}      { allow read: if true; allow write: if isAdmin(); }   // perguntas (sem as respostas)
