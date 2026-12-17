@@ -321,7 +321,7 @@ function lRender(){const mo=$('lMonth').value,q=$('lSearch').value.trim().toLowe
 ['lMonth','lFloor'].forEach(i=>$(i).addEventListener('change',lRender));$('lSearch').addEventListener('input',lRender);
 
 /* Excel */
-$('pXlsx').addEventListener('click',()=>{if(typeof XLSX==='undefined')return msg($('note'),'O gerador de Excel não carregou. Recarregue a página.',true);
+$('pXlsx').addEventListener('click',async()=>{if(typeof XLSX==='undefined')return msg($('note'),'O gerador de Excel não carregou. Recarregue a página.',true);
   const mo=$('pMonth').value,y=+mo.slice(0,4),wb=XLSX.utils.book_new(),ord=[...all].sort((a,b)=>a.ms-b.ms);
   const s1=XLSX.utils.aoa_to_sheet([['Data','Hora','Matrícula','Nome','Andar','Degraus','Origem'],...ord.map(c=>[c.br,c.hora,c.matricula,nome(c.matricula),c.andar,c.deg,c.origem==='manual'?'Manual':'Placa'])]);s1['!cols']=[{wch:12},{wch:8},{wch:12},{wch:28},{wch:8},{wch:9},{wch:9}];XLSX.utils.book_append_sheet(wb,s1,'Todos os check-ins');
   /* uma linha por pessoa: check-ins, degraus subindo, quiz e total */
@@ -336,7 +336,15 @@ $('pXlsx').addEventListener('click',()=>{if(typeof XLSX==='undefined')return msg
   const mats=[...new Set([...Object.keys(colab),...all.map(c=>c.matricula),...respQ.map(r=>r.matricula)])];
   const rqY=respQ.filter(r=>r.ano===y),ckY=all.filter(c=>c.ano===y);
   const s4=XLSX.utils.aoa_to_sheet([['Matrícula','Nome','Check-ins no mês','Check-ins no ano','Degraus subindo no ano','Quizzes respondidos','Quizzes acertados','Pontos de quiz no ano','Total de degraus no ano','App cadastrado'],...mats.map(k=>{const r=linha(k,ckY,rqY);return [k,nome(k),all.filter(c=>c.matricula===k&&c.mes===mo).length,r.n,r.dg,r.qr,r.qa,r.pq,r.tot,vinc[k]?'Sim':'Não']})]);s4['!cols']=[{wch:12},{wch:28},{wch:16},{wch:16},{wch:21},{wch:19},{wch:17},{wch:20},{wch:22},{wch:14}];XLSX.utils.book_append_sheet(wb,s4,'Por colaborador');
-  const s5=XLSX.utils.aoa_to_sheet([['Data','Hora','Matrícula','Nome','Quiz','Resultado','Pontos extras'],...[...respQ].sort((a,b)=>a.ms-b.ms).map(r=>[r.br,r.hora,r.matricula,nome(r.matricula),(quizzes[r.quizId]||{}).titulo||r.quizId,r.acertou?'Acertou tudo':'Não acertou tudo',r.acertou?r.bonus:0])]);s5['!cols']=[{wch:12},{wch:8},{wch:12},{wch:28},{wch:40},{wch:18},{wch:14}];XLSX.utils.book_append_sheet(wb,s5,'Quiz');
+  /* aba Quiz: todas as respostas de todos os quizzes, com o que cada pessoa marcou */
+  const gabs={};for(const id of new Set(respQ.map(r=>r.quizId))){try{const g=await db.doc('quizGabarito/'+id).get();gabs[id]=(g.exists&&g.data().respostas)||[]}catch(e){gabs[id]=[]}}
+  const LET='ABCDE',maxP=Math.max(0,...respQ.map(r=>r.respostas.length));
+  const s5=XLSX.utils.aoa_to_sheet([['Data','Hora','Matrícula','Nome','Quiz','Resultado','Acertos','Pontos extras',...Array.from({length:maxP},(_,i)=>'Pergunta '+(i+1))],
+    ...[...respQ].sort((a,b)=>a.ms-b.ms).map(r=>{const g=gabs[r.quizId]||[],ac=r.respostas.filter((x,i)=>x===g[i]).length;
+      return [r.br,r.hora,r.matricula,nome(r.matricula),(quizzes[r.quizId]||{}).titulo||'(quiz removido)',r.acertou?'Acertou tudo':'Não acertou tudo',ac+' de '+r.respostas.length,r.acertou?r.bonus:0,
+        ...Array.from({length:maxP},(_,i)=>{const x=r.respostas[i];return x==null?'':LET[x]+(g.length?(x===g[i]?' ✓':' ✗'):'')})]})]);
+  s5['!cols']=[{wch:12},{wch:8},{wch:12},{wch:28},{wch:40},{wch:18},{wch:10},{wch:13},...Array.from({length:maxP},()=>({wch:12}))];XLSX.utils.book_append_sheet(wb,s5,'Quiz');
+  wb.SheetNames=['Ranking '+mo,'Ranking '+y,'Por colaborador','Quiz','Todos os check-ins'];
   XLSX.writeFile(wb,'Desafio Degrau a Degrau - placas - checkins.xlsx')});
 
 /* placas */
