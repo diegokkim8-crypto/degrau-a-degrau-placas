@@ -1,8 +1,23 @@
 name: Avisos do quiz
 on:
+  schedule:
+    - cron: '*/5 * * * *'
   workflow_dispatch:
+concurrency:
+  group: avisos
+  cancel-in-progress: false
 jobs:
   avisar:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - run: echo ok
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --omit=dev --no-audit --no-fund
+        working-directory: avisos
+      - run: node enviar.mjs
+        working-directory: avisos
+        env:
+          AVISOS_SENHA: ${{ secrets.AVISOS_SENHA }}

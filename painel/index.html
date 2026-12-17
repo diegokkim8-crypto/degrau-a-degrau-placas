@@ -171,7 +171,8 @@ td.n,th.n{text-align:right;white-space:nowrap}
     <section class="card" id="qzAtivoBox" style="margin-bottom:18px;border:2px solid var(--line)">
       <h2 class="h3">Quiz liberado agora</h2>
       <p id="qzAtivo" style="margin:0 0 10px">Nenhum quiz liberado.</p>
-      <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="qzZap" hidden>Avisar no WhatsApp</button><button class="btn red" id="qzEncerrar" hidden>Encerrar quiz</button></div>
+      <p id="qzAvisos" class="small" style="margin:0 0 10px"></p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="qzLembrar" hidden>Enviar lembrete agora</button><button class="btn alt" id="qzZap" hidden>Avisar no WhatsApp</button><button class="btn red" id="qzEncerrar" hidden>Encerrar quiz</button></div>
       <div id="qzPend" hidden style="margin-top:14px"></div>
     </section>
     <section class="card" style="margin-bottom:18px">
@@ -269,6 +270,8 @@ else firebase.auth().onAuthStateChanged(async u=>{unsubs.forEach(f=>f());unsubs=
   unsubs.push(db.doc('config/codigos').onSnapshot(s=>{codigos=s.exists?s.data():null;qRender()},()=>{}));
   unsubs.push(db.collection('colaboradores').onSnapshot(s=>{colab={};s.docs.forEach(x=>{colab[x.id]=x.data().nome||''});render()},()=>{}));
   unsubs.push(db.collection('vinculos').onSnapshot(s=>{vinc={};s.docs.forEach(x=>{vinc[x.id]=x.data()});render();qzRender()},()=>{}));
+  unsubs.push(db.collection('pushSubs').onSnapshot(s=>{subs=s.docs.map(x=>({id:x.id,matricula:x.data().matricula}));qzRender()},()=>{}));
+  unsubs.push(db.doc('config/notif').onSnapshot(s=>{notif=s.exists?s.data():null;qzRender()},()=>{}));
   unsubs.push(db.doc('config/quiz').onSnapshot(s=>{cfgQuiz=s.exists?s.data():null;qzRender()},()=>{}));
   unsubs.push(db.collection('quizzes').onSnapshot(s=>{quizzes={};s.docs.forEach(x=>{const d=x.data();quizzes[x.id]=Object.assign({},d,{criadoMs:d.criadoEm?d.criadoEm.toMillis():Date.now()})});qzRender()},()=>{}));
   unsubs.push(db.collection('quizRespostas').onSnapshot(s=>{respQ=s.docs.map(x=>{const d=x.data();if(!d.ts)return null;const t=d.ts.toDate();return {matricula:d.matricula,quizId:d.quizId,acertou:!!d.acertou,bonus:d.bonus||0,respostas:Array.isArray(d.respostas)?d.respostas:[],ms:t.getTime(),dia:dia(t),mes:mes(t),ano:ano(t),hora:hora(t),br:br(t)}}).filter(Boolean);
@@ -371,12 +374,12 @@ $('cRows').addEventListener('click',async e=>{const d=e.target.closest('[data-de
     try{const v=vinc[m],refs=[db.doc('colaboradores/'+m),db.doc('vinculos/'+m),db.doc('estado/'+m),
         ...all.filter(c=>c.matricula===m&&c.id).map(c=>db.doc('checkins/'+c.id)),
         ...respQ.filter(r=>r.matricula===m).map(r=>db.doc('quizRespostas/'+r.quizId+'_'+m))];
-      if(v&&v.uid)refs.push(db.doc('dispositivos/'+v.uid));
+      if(v&&v.uid)refs.push(db.doc('dispositivos/'+v.uid),db.doc('pushSubs/'+v.uid));
       await apagar(refs);msg($('note'),'Matrícula '+m+' removida: cadastro, celular, check-ins e quiz apagados.')}
     catch(err){msg($('note'),'Não foi possível remover a matrícula '+m+'.',true)}return}
   const b=e.target.closest('[data-lib]');if(!b)return;const m=b.dataset.lib,v=vinc[m];if(!v)return;
   if(libConf!==m){libConf=m;delConf=null;render();return}libConf=null;
-  try{const bt=db.batch();bt.delete(db.doc('vinculos/'+m));if(v.uid)bt.delete(db.doc('dispositivos/'+v.uid));await bt.commit();msg($('note'),'Celular resetado para a matrícula '+m+'. A pessoa já pode se cadastrar de novo.')}catch(err){msg($('note'),'Não foi possível liberar.',true)}});
+  try{const bt=db.batch();bt.delete(db.doc('vinculos/'+m));if(v.uid){bt.delete(db.doc('dispositivos/'+v.uid));bt.delete(db.doc('pushSubs/'+v.uid))}await bt.commit();msg($('note'),'Celular resetado para a matrícula '+m+'. A pessoa já pode se cadastrar de novo.')}catch(err){msg($('note'),'Não foi possível liberar.',true)}});
 $('mDia').value=dia(new Date());$('mHora').value=hora(new Date());
 $('mSave').addEventListener('click',async()=>{const out=$('mMsg'),m=clean($('mMat').value),a=+$('mAndar').value;
   if(!m)return msg(out,'Digite a matrícula.',true);if(!colab[m])return msg(out,'Matrícula não cadastrada.',true);
@@ -404,7 +407,7 @@ async function planilhaQuiz(id){if(typeof XLSX==='undefined')return msg($('note'
 
 /* quiz */
 $('qzTexto').value='Quiz 01 – Educação Financeira e Voluntariado\n\n1. Qual é a principal finalidade de um planejamento financeiro pessoal?\nA. Utilizar toda a renda mensal para quitar despesas imediatas.\nB. Aumentar o consumo conforme a disponibilidade de crédito.\nC. Controlar receitas e despesas, estabelecer prioridades e alcançar objetivos.\nD. Eliminar todos os gastos com lazer e entretenimento.\nResposta correta: C\n\n2. Uma pessoa deseja começar a construir uma reserva financeira. Qual atitude é mais adequada?\nA. Utilizar o limite do cartão de crédito para formar a reserva.\nB. Esperar receber um valor elevado para começar a guardar.\nC. Guardar somente o dinheiro que eventualmente sobrar, sem planejamento.\nD. Guardar regularmente uma parte da renda, conforme suas possibilidades.\nResposta correta: D\n\n3. O que caracteriza o consumo consciente?\nA. Aproveitar todas as promoções disponíveis para economizar.\nB. Priorizar compras parceladas para preservar o dinheiro disponível.\nC. Comprar produtos de menor preço, independentemente da necessidade.\nD. Avaliar necessidade, orçamento, qualidade e impactos da compra antes de decidir.\nResposta correta: D\n\n4. Qual alternativa apresenta uma atitude de voluntariado?\nA. Realizar uma atividade comunitária exclusivamente em troca de remuneração.\nB. Executar atividades obrigatórias do próprio cargo profissional.\nC. Dedicar tempo e habilidades, de forma livre e não remunerada, para contribuir com uma causa.\nD. Participar de uma ação somente quando houver premiação individual.\nResposta correta: C\n\n5. Qual dos princípios do cooperativismo está diretamente relacionado à união de esforços para alcançar objetivos comuns?\nA. Adesão livre e voluntária.\nB. Autonomia e independência.\nC. Cooperação entre cooperativas.\nD. Gestão democrática.\nResposta correta: C';
-let quizzes={},cfgQuiz=null,respQ=[],qzSel=null,qzConf=null;
+let quizzes={},cfgQuiz=null,respQ=[],qzSel=null,qzConf=null,subs=[],notif=null;
 function parseQuiz(txt){const L=String(txt||'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);if(!L.length)return {erro:'Cole o quiz no campo.'};
   let titulo='',qs=[],cur=null;const LET='ABCDE';
   for(const l of L){let m;
@@ -429,7 +432,11 @@ $('qzSalvar').addEventListener('click',async()=>{const r=parseQuiz($('qzTexto').
 function qzRender(){const ids=Object.keys(quizzes).sort((a,b)=>(quizzes[b].criadoMs||0)-(quizzes[a].criadoMs||0));
   const ativo=cfgQuiz&&cfgQuiz.ativo?cfgQuiz.id:null;
   $('qzAtivo').textContent=ativo&&quizzes[ativo]?quizzes[ativo].titulo+' · vale +'+quizzes[ativo].bonus+' degraus · liberado em '+(cfgQuiz.liberadoEm?br(cfgQuiz.liberadoEm.toDate())+' '+hora(cfgQuiz.liberadoEm.toDate()):'agora'):'Nenhum quiz liberado.';
-  $('qzEncerrar').hidden=!ativo;$('qzZap').hidden=!ativo;
+  $('qzEncerrar').hidden=!ativo;$('qzZap').hidden=!ativo;$('qzLembrar').hidden=!ativo;
+  {const resp=ativo?new Set(respQ.filter(r=>r.quizId===ativo).map(r=>r.matricula)):new Set(),falta=subs.filter(x=>!resp.has(x.matricula)).length;
+   const ult=notif&&notif.ultimoEnvio&&notif.ultimoEnvio.toDate?notif.ultimoEnvio.toDate():null,ped=notif&&notif.pedido&&notif.pedido.toMillis?notif.pedido.toMillis():0,at=notif&&notif.pedidoAtendido&&notif.pedidoAtendido.toMillis?notif.pedidoAtendido.toMillis():0;
+   $('qzAvisos').innerHTML='🔔 <b>'+fmt(subs.length)+'</b> celulares com avisos ativados'+(ativo?' · '+fmt(falta)+' ainda sem responder':'')
+     +(ult?' · último aviso: '+br(ult)+' '+hora(ult)+' ('+fmt(notif.ultimoEnvioQtd||0)+' enviados)':'')+(ped>at?' · <b>lembrete na fila</b> (sai em até 5 a 15 min)':'')}
   if(ativo){const resp=new Set(respQ.filter(r=>r.quizId===ativo).map(r=>r.matricula)),cad=Object.keys(vinc),pend=cad.filter(k=>!resp.has(k)).sort((a,b)=>(nome(a)||'').localeCompare(nome(b)||''));
     $('qzPend').hidden=false;$('qzPend').innerHTML='<p style="margin:0 0 6px"><b>'+fmt(resp.size)+'</b> responderam · <b>'+fmt(pend.length)+'</b> com o app ainda não responderam</p>'+(pend.length?'<details><summary style="cursor:pointer;min-height:40px">Ver quem ainda não respondeu</summary><p class="small" style="margin:6px 0 0">'+pend.map(k=>esc(nome(k)||k)).join(' · ')+'</p></details>':'')}
   else $('qzPend').hidden=true;$('qzAtivoBox').style.borderColor=ativo?'var(--gr)':'var(--line)';
@@ -447,6 +454,10 @@ $('qzRows').addEventListener('click',async e=>{const l=e.target.closest('[data-l
   if(r){qzSel=r.dataset.resQ;qzRender();$('qzResBox').scrollIntoView({behavior:'smooth',block:'start'});return}
   if(!l)return;const id=l.dataset.libQ;if(qzConf!==id){qzConf=id;qzRender();return}qzConf=null;
   try{await db.doc('config/quiz').set({id,ativo:true,titulo:quizzes[id].titulo,bonus:quizzes[id].bonus,liberadoEm:firebase.firestore.FieldValue.serverTimestamp()});msg($('note'),'Quiz liberado! Ele aparece para cada colaborador depois do próximo check-in.')}catch(err){msg($('note'),'Não foi possível liberar o quiz.',true)}});
+$('qzLembrar').addEventListener('click',async()=>{const b=$('qzLembrar');if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='Toque de novo para enviar';return}
+  b.dataset.ok='';b.textContent='Enviar lembrete agora';
+  try{await db.doc('config/notif').set({pedido:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});msg($('note'),'Lembrete na fila. Ele chega no celular de quem ainda não respondeu em até 5 a 15 minutos.')}
+  catch(e){msg($('note'),'Não foi possível pedir o lembrete.',true)}});
 $('qzZap').addEventListener('click',()=>{const q=cfgQuiz&&quizzes[cfgQuiz.id];if(!q)return;
   const t='🎯 *Quiz no ar no Desafio Degrau a Degrau!*\n\n'+q.titulo+'\n\nVocê tem um quiz para responder! Ele abre no app *depois que você fizer o check-in* em uma placa da escada. Acertando tudo, você ganha *+'+q.bonus+' degraus*.\n\nCada pessoa responde uma vez só.\n\nApp: '+APP;
   window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank')});

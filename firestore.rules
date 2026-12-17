@@ -16,6 +16,8 @@ service cloud.firestore {
             || (exists(/databases/$(database)/documents/config/acesso)
                 && request.auth.token.email.lower() in get(/databases/$(database)/documents/config/acesso).data.get('admins', [])));
     }
+    // robô que envia as notificações (roda no GitHub)
+    function notificador() { return request.auth != null && request.auth.token.email == 'avisos@degrau-placas.app'; }
     function dono(m) {
       return logado()
         && exists(/databases/$(database)/documents/vinculos/$(m))
@@ -32,7 +34,21 @@ service cloud.firestore {
     match /config/acesso  { allow read: if isAdmin(); allow write: if false; }   // lista de e-mails dos administradores (editada no console)
     match /config/codigos { allow read, write: if isAdmin(); }                    // códigos das placas do mês (só o painel vê)
     match /config/geral   { allow read: if true; allow write: if isAdmin(); }
-    match /config/quiz    { allow read: if true; allow write: if isAdmin(); }   // quiz liberado agora
+    match /config/quiz    { allow read: if true; allow write: if isAdmin(); }
+    match /config/notif   { allow read, write: if isAdmin() || notificador(); }   // controle dos avisos
+    match /config/push    { allow read, write: if notificador(); }                // chave privada dos avisos
+    match /config/pushPublico { allow read: if true; allow write: if notificador(); }
+
+    // celulares que aceitaram receber avisos
+    match /pushSubs/{u} {
+      allow get: if logado() && request.auth.uid == u;
+      allow list, delete: if isAdmin() || notificador();
+      allow create, update: if logado() && request.auth.uid == u
+        && request.resource.data.keys().hasOnly(['matricula', 'sub', 'ts'])
+        && request.resource.data.sub is string && request.resource.data.sub.size() < 4000
+        && request.resource.data.ts == request.time
+        && dono(request.resource.data.matricula);
+    }   // quiz liberado agora
 
     // ---------- quiz ----------
     match /quizzes/{q}      { allow read: if true; allow write: if isAdmin(); }   // perguntas (sem as respostas)
@@ -54,7 +70,8 @@ service cloud.firestore {
     }
     match /quizRespostas/{r} {
       allow get: if logado();
-      allow list, delete: if isAdmin();
+      allow list: if isAdmin() || notificador();
+      allow delete: if isAdmin();
       allow update: if false;
       allow create: if respostaQuizOk(r);   // uma resposta por pessoa, só depois de um check-in feito com o quiz liberado
     }

@@ -47,3 +47,11 @@ lib/                  bibliotecas (Firebase, leitor e gerador de QR Code, Excel)
 3. Escolha os pontos extras e toque em **Salvar quiz**.
 4. Na lista, toque em **Liberar** duas vezes. A partir daí, o quiz aparece para quem fizer o próximo check-in.
 5. Acompanhe em **Resultados**. Para tirar do ar, toque em **Encerrar quiz** (duas vezes). Só um quiz fica liberado por vez.
+
+## Avisos de quiz no celular
+
+- Um robô no GitHub (pasta `avisos`, agendamento em `.github/workflows/avisos.yml`) roda a cada 5 minutos.
+- Quando um quiz é liberado, ele manda uma notificação para os celulares que ativaram os avisos (menos quem já respondeu). Enquanto o quiz estiver liberado, manda um lembrete por dia útil, a partir das 10h, para quem ainda não respondeu. O botão "Enviar lembrete agora" do painel também é atendido.
+- O GitHub pode atrasar o agendamento: o aviso chega em 5 a 15 minutos.
+- Configuração (uma vez): usuário `avisos@degrau-placas.app` no Firebase Authentication e a mesma senha no segredo `AVISOS_SENHA` do GitHub (Settings → Secrets and variables → Actions).
+- No iPhone, os avisos só funcionam com o app adicionado à Tela de Início (iOS 16.4 ou mais novo).
