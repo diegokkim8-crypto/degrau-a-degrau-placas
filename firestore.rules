@@ -12,7 +12,7 @@ service cloud.firestore {
     // Administradores do painel: os e-mails desta lista fixa e os da lista config/acesso.admins
     function isAdmin() {
       return request.auth != null && request.auth.token.email != null
-        && (request.auth.token.email.lower() in ['diegokkim8@gmail.com']
+        && (request.auth.token.email.lower() in ['scredicopa@gmail.com']
             || (exists(/databases/$(database)/documents/config/acesso)
                 && request.auth.token.email.lower() in get(/databases/$(database)/documents/config/acesso).data.get('admins', [])));
     }
