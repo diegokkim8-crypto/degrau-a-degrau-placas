@@ -65,6 +65,7 @@
   <section class="card" id="cad" hidden>
     <h1 style="font-size:24px">Bem-vindo ao Desafio!</h1>
     <p class="mute" style="margin:6px 0 14px">Digite sua matrícula uma única vez. Depois disso, é só ler as placas da escada.</p>
+    <div class="avisobox" id="cadInstalar" hidden style="margin:0 0 14px"><b>📲 Antes, instale o app</b><span class="small">No iPhone, o Safari e o app da Tela de Início guardam o cadastro separados. Para cadastrar uma vez só: toque em <b>Compartilhar</b> → <b>Adicionar à Tela de Início</b>, abra o app pelo ícone e faça o cadastro lá.</span></div>
     <form id="cadForm" autocomplete="off" style="display:grid;gap:10px">
       <input id="cadMat" class="mat" inputmode="numeric" maxlength="12" placeholder="Matrícula" required aria-label="Matrícula">
       <button class="btn">Continuar</button>
@@ -175,7 +176,7 @@ $('cadNao').addEventListener('click',()=>{$('cadOk').hidden=true;achado=null;$('
 $('cadSim').addEventListener('click',async()=>{const out=$('cadMsg');if(!achado)return;
   msg(out,'Cadastrando…');
   try{const v=await C.comTempo(C.db.doc('vinculos/'+achado.m).get(),12000);
-    if(v.exists&&v.data().uid!==uid)return msg(out,'Esta matrícula já está ligada a outro celular. Para trocar, procure a comissão.',true);
+    if(v.exists&&v.data().uid!==uid)return msg(out,'Esta matrícula já foi cadastrada em outro lugar: outro celular, ou o Safari/navegador em vez do app da Tela de Início (eles guardam o cadastro separados). Abra o app onde você se cadastrou ou peça à comissão para resetar o celular.',true);
     if(!v.exists){const dv=await C.comTempo(C.db.doc('dispositivos/'+uid).get(),12000);
       if(dv.exists&&dv.data().matricula!==achado.m)return msg(out,'Este celular já está ligado a outra matrícula. Procure a comissão.',true);
       const b=C.db.batch();b.set(C.db.doc('vinculos/'+achado.m),{uid,criadoEm:ST()});b.set(C.db.doc('dispositivos/'+uid),{matricula:achado.m});await C.comTempo(b.commit(),15000)}
@@ -377,6 +378,9 @@ $('qzEnviar').addEventListener('click',async()=>{const out=$('qzMsg'),n=+$('qzPe
   $('qzCta').hidden=true});
 
 function fromHash(){if(/p-[1-5]-/i.test(location.hash))processar(location.hash)}
+/* pede ao celular para não apagar o cadastro guardado */
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
+$('cadInstalar').hidden=!(ehIOS&&!instalado());
 /* mostra a tela certa só depois de tudo carregado */
 telas();
 fromHash();addEventListener('hashchange',fromHash);
